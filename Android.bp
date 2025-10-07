@@ -29,6 +29,8 @@ cc_test {
     ],
     shared_libs: ["libclvk"],
     gtest: false,
+    test_config: "android/simple_test.xml",
+    soc_specific: true,
     header_libs: ["OpenCL-Headers"],
 }
 
@@ -38,6 +40,7 @@ cc_library_shared {
     srcs: ["src/*.cpp"],
     cflags: [
         "-DCLSPV_ONLINE_COMPILER=1",
+        "-DCLVK_PERFETTO_ENABLE",
         "-DCOMPILER_AVAILABLE=1",
     ],
     ldflags: ["-Wl,-Bsymbolic"],
@@ -51,6 +54,7 @@ cc_library_shared {
         "SPIRV-Tools_source_link_libSPIRV-Tools-link_a",
         "SPIRV-Tools_source_opt_libSPIRV-Tools-opt_a",
         "clspv_lib_libclspv_core_a",
+        "libperfetto_client_experimental",
         "llvm-project_lib_libLLVMAggressiveInstCombine_a",
         "llvm-project_lib_libLLVMAnalysis_a",
         "llvm-project_lib_libLLVMAsmParser_a",
@@ -119,6 +123,7 @@ cc_library_shared {
         "llvm-project_lib_libclangSerialization_a",
         "llvm-project_lib_libclangSupport_a",
     ],
+    soc_specific: true,
     header_libs: ["OpenCL-Headers"],
 }
 
@@ -139,6 +144,8 @@ cc_test {
         "llvm-project_lib_libLLVMSupport_a",
     ],
     local_include_dirs: ["tests/../src"],
+    test_config: "android/api_tests.xml",
+    soc_specific: true,
     header_libs: [
         "OpenCL-Headers",
         "SPIRV-Headers-includes",
@@ -148,9 +155,9 @@ cc_test {
 
 cc_genrule {
     name: "clvk_icd_genrule",
-    cmd: "echo /system/$$CC_MULTILIB/libclvk.so > $(out)",
-    srcs: [":libclvk"],
+    cmd: "echo /vendor/$$CC_MULTILIB/libclvk.so > $(out)",
     out: ["clvk.icd"],
+    soc_specific: true,
 }
 
 prebuilt_etc {
