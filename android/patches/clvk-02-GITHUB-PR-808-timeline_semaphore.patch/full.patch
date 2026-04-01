@@ -1,5 +1,5 @@
 diff --git a/src/config.def b/src/config.def
-index f63fa6f..90767a9 100644
+index 15e76a7..28735f4 100644
 --- a/src/config.def
 +++ b/src/config.def
 @@ -29,6 +29,9 @@ OPTION(uint32_t, printf_buffer_size, 1024*1024u)
@@ -13,7 +13,7 @@ index f63fa6f..90767a9 100644
  
  OPTION(bool, init_image_at_creation, false)
 diff --git a/src/device.cpp b/src/device.cpp
-index 320684d..cbeebaa 100644
+index 4f08f6f..145bfb1 100644
 --- a/src/device.cpp
 +++ b/src/device.cpp
 @@ -58,6 +58,8 @@ void cvk_device::init_vulkan_properties(VkInstance instance) {
@@ -389,7 +389,7 @@ index 8abc3ea..45ebfdd 100644
      uint64_t get_profiling_info(cl_profiling_info pinfo) const override final {
          if (pinfo == CL_PROFILING_COMMAND_END) {
 diff --git a/src/queue.cpp b/src/queue.cpp
-index 622ff7e..65527b4 100644
+index 1340adb..15a1848 100644
 --- a/src/queue.cpp
 +++ b/src/queue.cpp
 @@ -37,11 +37,15 @@ cvk_command_queue::cvk_command_queue(
@@ -607,7 +607,7 @@ index 622ff7e..65527b4 100644
  bool cvk_command_buffer::submit_and_wait() {
      auto& queue = m_queue->vulkan_queue();
  
-@@ -1257,12 +1342,38 @@ cl_int cvk_command_batchable::do_action() {
+@@ -1266,12 +1351,38 @@ cl_int cvk_command_batchable::do_action() {
      return do_post_action();
  }
  

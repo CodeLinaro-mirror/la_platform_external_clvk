@@ -1,5 +1,5 @@
 diff --git a/src/config.def b/src/config.def
-index bf54c7b..f63fa6f 100644
+index 630dc6e..15e76a7 100644
 --- a/src/config.def
 +++ b/src/config.def
 @@ -80,6 +80,8 @@ PROPERTY(bool, keep_memory_allocations_mapped, false)

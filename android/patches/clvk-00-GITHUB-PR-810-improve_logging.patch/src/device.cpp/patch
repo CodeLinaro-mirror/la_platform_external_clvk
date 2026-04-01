@@ -1,5 +1,5 @@
 diff --git a/src/device.cpp b/src/device.cpp
-index 771fd60..320684d 100644
+index fefe330..4f08f6f 100644
 --- a/src/device.cpp
 +++ b/src/device.cpp
 @@ -121,37 +121,6 @@ void cvk_device::init_clvk_runtime_behaviors() {
@@ -86,7 +86,7 @@ index 771fd60..320684d 100644
  
      std::string builtin_list = "";
      for (const auto& builtin : native_builtins) {
-@@ -730,19 +684,7 @@ void cvk_device::build_extension_ils_list() {
+@@ -729,19 +683,7 @@ void cvk_device::build_extension_ils_list() {
              1, 0, 0, "cl_arm_integer_dot_product_accumulate_int16"));
      }
  
@@ -107,7 +107,7 @@ index 771fd60..320684d 100644
      for (auto& config_extension : config_extensions) {
          cl_name_version extension;
          extension.version = CL_MAKE_VERSION(0, 0, 0);
-@@ -752,8 +694,7 @@ void cvk_device::build_extension_ils_list() {
+@@ -751,8 +693,7 @@ void cvk_device::build_extension_ils_list() {
          m_extensions.push_back(extension);
      }
  

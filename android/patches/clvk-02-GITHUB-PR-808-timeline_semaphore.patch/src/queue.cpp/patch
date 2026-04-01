@@ -1,5 +1,5 @@
 diff --git a/src/queue.cpp b/src/queue.cpp
-index 622ff7e..65527b4 100644
+index 1340adb..15a1848 100644
 --- a/src/queue.cpp
 +++ b/src/queue.cpp
 @@ -37,11 +37,15 @@ cvk_command_queue::cvk_command_queue(
@@ -217,7 +217,7 @@ index 622ff7e..65527b4 100644
  bool cvk_command_buffer::submit_and_wait() {
      auto& queue = m_queue->vulkan_queue();
  
-@@ -1257,12 +1342,38 @@ cl_int cvk_command_batchable::do_action() {
+@@ -1266,12 +1351,38 @@ cl_int cvk_command_batchable::do_action() {
      return do_post_action();
  }
  

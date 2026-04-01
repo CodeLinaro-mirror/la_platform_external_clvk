@@ -1,5 +1,5 @@
 diff --git a/src/queue.cpp b/src/queue.cpp
-index 65527b4..85a9af2 100644
+index 15a1848..139140b 100644
 --- a/src/queue.cpp
 +++ b/src/queue.cpp
 @@ -154,19 +154,19 @@ cl_int cvk_command_queue::enqueue_command_with_retry(cvk_command* cmd,
@@ -59,7 +59,7 @@ index 65527b4..85a9af2 100644
      if (!m_queue->allocate_command_buffer(&m_command_buffer)) {
          return false;
      }
-@@ -1112,8 +1113,10 @@ cvk_command_kernel::build_batchable_inner(cvk_command_buffer& command_buffer) {
+@@ -1121,8 +1122,10 @@ cvk_command_kernel::build_batchable_inner(cvk_command_buffer& command_buffer) {
      // TODO CL_INVALID_KERNEL_ARGS if the kernel argument values have not been
      // specified.
  
@@ -72,7 +72,7 @@ index 65527b4..85a9af2 100644
  
      // Setup descriptors
      if (!m_argument_values->setup_descriptor_sets()) {
-@@ -1268,18 +1271,19 @@ cl_int cvk_command_batchable::build(cvk_command_buffer& command_buffer) {
+@@ -1277,18 +1280,19 @@ cl_int cvk_command_batchable::build(cvk_command_buffer& command_buffer) {
      VkQueryPoolCreateInfo query_pool_create_info = {
          VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO,
          nullptr,
@@ -97,7 +97,7 @@ index 65527b4..85a9af2 100644
          if (res != VK_SUCCESS) {
              return CL_OUT_OF_RESOURCES;
          }
-@@ -1287,11 +1291,11 @@ cl_int cvk_command_batchable::build(cvk_command_buffer& command_buffer) {
+@@ -1296,11 +1300,11 @@ cl_int cvk_command_batchable::build(cvk_command_buffer& command_buffer) {
  
      // Sample timestamp if profiling
      if (profiling && m_queue->profiling_on_device()) {
@@ -113,7 +113,7 @@ index 65527b4..85a9af2 100644
      }
  
      auto err = build_batchable_inner(command_buffer);
-@@ -1302,36 +1306,13 @@ cl_int cvk_command_batchable::build(cvk_command_buffer& command_buffer) {
+@@ -1311,36 +1315,13 @@ cl_int cvk_command_batchable::build(cvk_command_buffer& command_buffer) {
      // Sample timestamp if profiling
      if (profiling && m_queue->profiling_on_device()) {
          vkCmdWriteTimestamp(command_buffer,
@@ -152,7 +152,7 @@ index 65527b4..85a9af2 100644
  cl_int cvk_command_batchable::do_action() {
      CVK_ASSERT(m_command_buffer);
  
-@@ -2002,3 +1983,178 @@ cvk_command_image_init::build_batchable_inner(cvk_command_buffer& cmdbuf) {
+@@ -2011,3 +1992,178 @@ cvk_command_image_init::build_batchable_inner(cvk_command_buffer& cmdbuf) {
  
      return CL_SUCCESS;
  }

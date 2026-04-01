@@ -1,5 +1,5 @@
 diff --git a/src/config.def b/src/config.def
-index d2e86bb..bf54c7b 100644
+index e5213fe..630dc6e 100644
 --- a/src/config.def
 +++ b/src/config.def
 @@ -22,8 +22,8 @@ OPTION(bool, keep_temporaries, false)

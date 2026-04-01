@@ -1,5 +1,5 @@
 diff --git a/src/api.cpp b/src/api.cpp
-index dab5fc9..6cde420 100644
+index a833971..83f0314 100644
 --- a/src/api.cpp
 +++ b/src/api.cpp
 @@ -588,7 +588,7 @@ cl_int CLVK_API_CALL clGetDeviceInfo(cl_device_id dev,
@@ -419,7 +419,7 @@ index 3686dba..2a64439 100644
 +    parse_config_file(true);
  }
 diff --git a/src/config.def b/src/config.def
-index d2e86bb..bf54c7b 100644
+index e5213fe..630dc6e 100644
 --- a/src/config.def
 +++ b/src/config.def
 @@ -22,8 +22,8 @@ OPTION(bool, keep_temporaries, false)
@@ -501,10 +501,10 @@ index d2e86bb..bf54c7b 100644
  // Debug
  //
 diff --git a/src/config.hpp b/src/config.hpp
-index a3de89e..02ac41c 100644
+index 36f67a2..52617e7 100644
 --- a/src/config.hpp
 +++ b/src/config.hpp
-@@ -15,18 +15,23 @@
+@@ -15,19 +15,24 @@
  #pragma once
  
  #include "cl_headers.hpp"
@@ -514,6 +514,7 @@ index a3de89e..02ac41c 100644
  #include <cstdint>
  #include <cstdio>
  #include <cstring>
+ #include <filesystem>
 +#include <set>
  #include <string>
 +#include <unordered_set>
@@ -528,7 +529,7 @@ index a3de89e..02ac41c 100644
  };
  
  struct config_option {
-@@ -34,12 +39,20 @@ struct config_option {
+@@ -35,12 +40,20 @@ struct config_option {
      std::string name;
      const void* value;
      bool early_option;
@@ -549,7 +550,7 @@ index a3de89e..02ac41c 100644
      bool set;
      T value;
      operator T() const { return value; }
-@@ -50,7 +63,9 @@ template <typename T> struct config_value {
+@@ -51,7 +64,9 @@ template <typename T> struct config_value {
  struct config_struct {
  #define OPTION(type, name, valdef) const config_value<type> name{valdef};
  #define EARLY_OPTION OPTION
@@ -559,7 +560,7 @@ index a3de89e..02ac41c 100644
  #undef EARLY_OPTION
  #undef OPTION
  };
-@@ -60,3 +75,19 @@ extern const config_struct config;
+@@ -61,3 +76,19 @@ extern const config_struct config;
  extern void init_config();
  
  extern void init_early_config();
@@ -580,7 +581,7 @@ index a3de89e..02ac41c 100644
 +
 +char* print_option(config_option_type type, void* val);
 diff --git a/src/device.cpp b/src/device.cpp
-index 771fd60..320684d 100644
+index fefe330..4f08f6f 100644
 --- a/src/device.cpp
 +++ b/src/device.cpp
 @@ -121,37 +121,6 @@ void cvk_device::init_clvk_runtime_behaviors() {
@@ -667,7 +668,7 @@ index 771fd60..320684d 100644
  
      std::string builtin_list = "";
      for (const auto& builtin : native_builtins) {
-@@ -730,19 +684,7 @@ void cvk_device::build_extension_ils_list() {
+@@ -729,19 +683,7 @@ void cvk_device::build_extension_ils_list() {
              1, 0, 0, "cl_arm_integer_dot_product_accumulate_int16"));
      }
  
@@ -688,7 +689,7 @@ index 771fd60..320684d 100644
      for (auto& config_extension : config_extensions) {
          cl_name_version extension;
          extension.version = CL_MAKE_VERSION(0, 0, 0);
-@@ -752,8 +694,7 @@ void cvk_device::build_extension_ils_list() {
+@@ -751,8 +693,7 @@ void cvk_device::build_extension_ils_list() {
          m_extensions.push_back(extension);
      }
  

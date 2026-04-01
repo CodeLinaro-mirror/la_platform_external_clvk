@@ -1,8 +1,8 @@
 diff --git a/src/config.hpp b/src/config.hpp
-index a3de89e..02ac41c 100644
+index 36f67a2..52617e7 100644
 --- a/src/config.hpp
 +++ b/src/config.hpp
-@@ -15,18 +15,23 @@
+@@ -15,19 +15,24 @@
  #pragma once
  
  #include "cl_headers.hpp"
@@ -12,6 +12,7 @@ index a3de89e..02ac41c 100644
  #include <cstdint>
  #include <cstdio>
  #include <cstring>
+ #include <filesystem>
 +#include <set>
  #include <string>
 +#include <unordered_set>
@@ -26,7 +27,7 @@ index a3de89e..02ac41c 100644
  };
  
  struct config_option {
-@@ -34,12 +39,20 @@ struct config_option {
+@@ -35,12 +40,20 @@ struct config_option {
      std::string name;
      const void* value;
      bool early_option;
@@ -47,7 +48,7 @@ index a3de89e..02ac41c 100644
      bool set;
      T value;
      operator T() const { return value; }
-@@ -50,7 +63,9 @@ template <typename T> struct config_value {
+@@ -51,7 +64,9 @@ template <typename T> struct config_value {
  struct config_struct {
  #define OPTION(type, name, valdef) const config_value<type> name{valdef};
  #define EARLY_OPTION OPTION
@@ -57,7 +58,7 @@ index a3de89e..02ac41c 100644
  #undef EARLY_OPTION
  #undef OPTION
  };
-@@ -60,3 +75,19 @@ extern const config_struct config;
+@@ -61,3 +76,19 @@ extern const config_struct config;
  extern void init_config();
  
  extern void init_early_config();
