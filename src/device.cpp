@@ -614,7 +614,6 @@ void cvk_device::init_compiler_options() {
     m_device_compiler_options += " -global-offset ";
     m_device_compiler_options += " -long-vector ";
     m_device_compiler_options += " -module-constants-in-storage-buffer ";
-    m_device_compiler_options += " -cl-arm-non-uniform-work-group-size ";
 }
 
 void cvk_device::build_extension_ils_list() {
@@ -977,15 +976,13 @@ cvk_device::get_pipeline_cache_filename(const cvk_sha1_hash& sha1) const {
 
     // The pipeline cache file path is:
     // ${CLVK_CACHE_DIR}/clvk-pipeline-cache.<UUID>.<SHA1>.bin
-    std::string cache_path = config.cache_dir;
-    cache_path += "/";
-    cache_path += "clvk-pipeline-cache.";
+    std::string cache_path = "clvk-pipeline-cache.";
     cache_path += to_hex_string(m_properties.pipelineCacheUUID, VK_UUID_SIZE);
     cache_path += ".";
     cache_path += to_hex_string(reinterpret_cast<const uint8_t*>(sha1.data()),
                                 SHA1_DIGEST_NUM_BYTES);
     cache_path += ".bin";
-    return cache_path;
+    return append_paths(config.cache_dir, cache_path);
 }
 
 bool cvk_device::get_pipeline_cache(const std::vector<uint32_t>& spirv,
