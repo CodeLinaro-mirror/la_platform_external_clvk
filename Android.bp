@@ -161,12 +161,12 @@ cc_library_shared {
         "clvk-02-GITHUB-PR-808-timeline_semaphore_patch_src_vkutils_hpp",
         "clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_CMakeLists_txt",
         "clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_command_hpp",
-        "clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_config_def",
         "clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_event_hpp",
         "clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_icd_hpp",
         "clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_memory_hpp",
         "clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_objects_hpp",
         "clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_queue_hpp",
+        "clvk-10-b_499701192-compiler_temp_dir_patch_src_config_def",
         "src_cl_headers_hpp",
         "src_context_hpp",
         "src_image_format_hpp",
@@ -627,6 +627,17 @@ cc_genrule {
         "src/objects.hpp",
     ],
     out: ["objects.hpp"],
+    soc_specific: true,
+}
+
+cc_genrule {
+    name: "clvk-10-b_499701192-compiler_temp_dir_patch_src_config_def",
+    cmd: "cp $(location :clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_config_def) . && patch -i $(location android/patches/clvk-10-b_499701192-compiler_temp_dir.patch/src/config.def/patch) && cp config.def $(out)",
+    srcs: [
+        ":clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_config_def",
+        "android/patches/clvk-10-b_499701192-compiler_temp_dir.patch/src/config.def/patch",
+    ],
+    out: ["config.def"],
     soc_specific: true,
 }
 
