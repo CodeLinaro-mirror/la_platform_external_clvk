@@ -1,5 +1,5 @@
 diff --git a/src/config.def b/src/config.def
-index 630dc6e..15e76a7 100644
+index 349ced0..60ada72 100644
 --- a/src/config.def
 +++ b/src/config.def
 @@ -80,6 +80,8 @@ PROPERTY(bool, keep_memory_allocations_mapped, false)
@@ -140,10 +140,10 @@ index 43b9a25..c97151a 100644
      uint32_t m_descriptor_sets_refcount;
  };
 diff --git a/src/program.cpp b/src/program.cpp
-index b06fdff..c4bd13e 100644
+index 0611837..8469538 100644
 --- a/src/program.cpp
 +++ b/src/program.cpp
-@@ -2276,6 +2276,16 @@ bool cvk_entry_point::allocate_descriptor_sets(VkDescriptorSet* ds) {
+@@ -2277,6 +2277,16 @@ bool cvk_entry_point::allocate_descriptor_sets(VkDescriptorSet* ds) {
  
      std::lock_guard<std::mutex> lock(m_descriptor_pool_lock);
  
@@ -161,7 +161,7 @@ index b06fdff..c4bd13e 100644
      if (config.force_descriptor_set_allocation_failure() &&
          m_nb_descriptor_set_allocated + m_descriptor_set_layouts.size() >
 diff --git a/src/program.hpp b/src/program.hpp
-index b1405a1..a78cb33 100644
+index 0a3e176..1d6a643 100644
 --- a/src/program.hpp
 +++ b/src/program.hpp
 @@ -428,6 +428,9 @@ using cvk_spec_constant_map = std::map<uint32_t, uint32_t>;

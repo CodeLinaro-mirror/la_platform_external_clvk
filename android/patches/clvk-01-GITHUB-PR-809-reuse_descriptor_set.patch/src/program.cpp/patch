@@ -1,8 +1,8 @@
 diff --git a/src/program.cpp b/src/program.cpp
-index b06fdff..c4bd13e 100644
+index 0611837..8469538 100644
 --- a/src/program.cpp
 +++ b/src/program.cpp
-@@ -2276,6 +2276,16 @@ bool cvk_entry_point::allocate_descriptor_sets(VkDescriptorSet* ds) {
+@@ -2277,6 +2277,16 @@ bool cvk_entry_point::allocate_descriptor_sets(VkDescriptorSet* ds) {
  
      std::lock_guard<std::mutex> lock(m_descriptor_pool_lock);
  

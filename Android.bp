@@ -5,7 +5,7 @@
 // *** DO NOT MODIFY MANUALLY ***
 // ******************************
 //
-// https://github.com/rjodinchr/ninja-to-soong
+// https://github.com/google/ninja-to-soong
 //
 
 package {
@@ -152,8 +152,6 @@ cc_library_shared {
         "src_utils_cpp",
     ],
     generated_headers: [
-        "clvk-00-GITHUB-PR-810-improve_logging_patch_src_config_hpp",
-        "clvk-00-GITHUB-PR-810-improve_logging_patch_src_device_properties_hpp",
         "clvk-01-GITHUB-PR-809-reuse_descriptor_set_patch_src_kernel_hpp",
         "clvk-01-GITHUB-PR-809-reuse_descriptor_set_patch_src_program_hpp",
         "clvk-02-GITHUB-PR-808-timeline_semaphore_patch_src_device_hpp",
@@ -161,14 +159,16 @@ cc_library_shared {
         "clvk-02-GITHUB-PR-808-timeline_semaphore_patch_src_vkutils_hpp",
         "clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_CMakeLists_txt",
         "clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_command_hpp",
+        "clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_config_def",
         "clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_event_hpp",
         "clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_icd_hpp",
         "clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_memory_hpp",
         "clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_objects_hpp",
         "clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_queue_hpp",
-        "clvk-10-b_499701192-compiler_temp_dir_patch_src_config_def",
         "src_cl_headers_hpp",
+        "src_config_hpp",
         "src_context_hpp",
+        "src_device_properties_hpp",
         "src_image_format_hpp",
         "src_init_hpp",
         "src_log_hpp",
@@ -192,7 +192,10 @@ cc_test {
         "-DCOMPILER_AVAILABLE=1",
         "-Wno-missing-braces",
     ],
-    shared_libs: ["libclvk"],
+    shared_libs: [
+        "libclvk",
+        "libz",
+    ],
     static_libs: [
         "llvm-project_lib_libLLVMDemangle_a",
         "llvm-project_lib_libLLVMSupport_a",
@@ -208,17 +211,6 @@ cc_test {
 }
 
 cc_genrule {
-    name: "clvk-00-GITHUB-PR-810-improve_logging_patch_src_api_cpp",
-    cmd: "cp $(location src/api.cpp) . && patch -i $(location android/patches/clvk-00-GITHUB-PR-810-improve_logging.patch/src/api.cpp/patch) && cp api.cpp $(out)",
-    srcs: [
-        "android/patches/clvk-00-GITHUB-PR-810-improve_logging.patch/src/api.cpp/patch",
-        "src/api.cpp",
-    ],
-    out: ["api.cpp"],
-    soc_specific: true,
-}
-
-cc_genrule {
     name: "clvk-00-GITHUB-PR-810-improve_logging_patch_src_config_cpp",
     cmd: "cp $(location src/config.cpp) . && patch -i $(location android/patches/clvk-00-GITHUB-PR-810-improve_logging.patch/src/config.cpp/patch) && cp config.cpp $(out)",
     srcs: [
@@ -226,61 +218,6 @@ cc_genrule {
         "src/config.cpp",
     ],
     out: ["config.cpp"],
-    soc_specific: true,
-}
-
-cc_genrule {
-    name: "clvk-00-GITHUB-PR-810-improve_logging_patch_src_device_properties_hpp",
-    cmd: "cp $(location src/device_properties.hpp) . && patch -i $(location android/patches/clvk-00-GITHUB-PR-810-improve_logging.patch/src/device_properties.hpp/patch) && cp device_properties.hpp $(out)",
-    srcs: [
-        "android/patches/clvk-00-GITHUB-PR-810-improve_logging.patch/src/device_properties.hpp/patch",
-        "src/device_properties.hpp",
-    ],
-    out: ["device_properties.hpp"],
-    soc_specific: true,
-}
-
-cc_genrule {
-    name: "clvk-00-GITHUB-PR-810-improve_logging_patch_src_device_cpp",
-    cmd: "cp $(location src/device.cpp) . && patch -i $(location android/patches/clvk-00-GITHUB-PR-810-improve_logging.patch/src/device.cpp/patch) && cp device.cpp $(out)",
-    srcs: [
-        "android/patches/clvk-00-GITHUB-PR-810-improve_logging.patch/src/device.cpp/patch",
-        "src/device.cpp",
-    ],
-    out: ["device.cpp"],
-    soc_specific: true,
-}
-
-cc_genrule {
-    name: "clvk-00-GITHUB-PR-810-improve_logging_patch_src_device_properties_cpp",
-    cmd: "cp $(location src/device_properties.cpp) . && patch -i $(location android/patches/clvk-00-GITHUB-PR-810-improve_logging.patch/src/device_properties.cpp/patch) && cp device_properties.cpp $(out)",
-    srcs: [
-        "android/patches/clvk-00-GITHUB-PR-810-improve_logging.patch/src/device_properties.cpp/patch",
-        "src/device_properties.cpp",
-    ],
-    out: ["device_properties.cpp"],
-    soc_specific: true,
-}
-
-cc_genrule {
-    name: "clvk-00-GITHUB-PR-810-improve_logging_patch_src_config_hpp",
-    cmd: "cp $(location src/config.hpp) . && patch -i $(location android/patches/clvk-00-GITHUB-PR-810-improve_logging.patch/src/config.hpp/patch) && cp config.hpp $(out)",
-    srcs: [
-        "android/patches/clvk-00-GITHUB-PR-810-improve_logging.patch/src/config.hpp/patch",
-        "src/config.hpp",
-    ],
-    out: ["config.hpp"],
-    soc_specific: true,
-}
-
-cc_genrule {
-    name: "clvk-00-GITHUB-PR-810-improve_logging_patch_src_device_hpp",
-    cmd: "cp $(location src/device.hpp) . && patch -i $(location android/patches/clvk-00-GITHUB-PR-810-improve_logging.patch/src/device.hpp/patch) && cp device.hpp $(out)",
-    srcs: [
-        "android/patches/clvk-00-GITHUB-PR-810-improve_logging.patch/src/device.hpp/patch",
-        "src/device.hpp",
-    ],
-    out: ["device.hpp"],
     soc_specific: true,
 }
 
@@ -330,10 +267,10 @@ cc_genrule {
 
 cc_genrule {
     name: "clvk-01-GITHUB-PR-809-reuse_descriptor_set_patch_src_device_properties_cpp",
-    cmd: "cp $(location :clvk-00-GITHUB-PR-810-improve_logging_patch_src_device_properties_cpp) . && patch -i $(location android/patches/clvk-01-GITHUB-PR-809-reuse_descriptor_set.patch/src/device_properties.cpp/patch) && cp device_properties.cpp $(out)",
+    cmd: "cp $(location src/device_properties.cpp) . && patch -i $(location android/patches/clvk-01-GITHUB-PR-809-reuse_descriptor_set.patch/src/device_properties.cpp/patch) && cp device_properties.cpp $(out)",
     srcs: [
-        ":clvk-00-GITHUB-PR-810-improve_logging_patch_src_device_properties_cpp",
         "android/patches/clvk-01-GITHUB-PR-809-reuse_descriptor_set.patch/src/device_properties.cpp/patch",
+        "src/device_properties.cpp",
     ],
     out: ["device_properties.cpp"],
     soc_specific: true,
@@ -341,10 +278,10 @@ cc_genrule {
 
 cc_genrule {
     name: "clvk-01-GITHUB-PR-809-reuse_descriptor_set_patch_src_device_hpp",
-    cmd: "cp $(location :clvk-00-GITHUB-PR-810-improve_logging_patch_src_device_hpp) . && patch -i $(location android/patches/clvk-01-GITHUB-PR-809-reuse_descriptor_set.patch/src/device.hpp/patch) && cp device.hpp $(out)",
+    cmd: "cp $(location src/device.hpp) . && patch -i $(location android/patches/clvk-01-GITHUB-PR-809-reuse_descriptor_set.patch/src/device.hpp/patch) && cp device.hpp $(out)",
     srcs: [
-        ":clvk-00-GITHUB-PR-810-improve_logging_patch_src_device_hpp",
         "android/patches/clvk-01-GITHUB-PR-809-reuse_descriptor_set.patch/src/device.hpp/patch",
+        "src/device.hpp",
     ],
     out: ["device.hpp"],
     soc_specific: true,
@@ -363,10 +300,10 @@ cc_genrule {
 
 cc_genrule {
     name: "clvk-02-GITHUB-PR-808-timeline_semaphore_patch_src_device_cpp",
-    cmd: "cp $(location :clvk-00-GITHUB-PR-810-improve_logging_patch_src_device_cpp) . && patch -i $(location android/patches/clvk-02-GITHUB-PR-808-timeline_semaphore.patch/src/device.cpp/patch) && cp device.cpp $(out)",
+    cmd: "cp $(location src/device.cpp) . && patch -i $(location android/patches/clvk-02-GITHUB-PR-808-timeline_semaphore.patch/src/device.cpp/patch) && cp device.cpp $(out)",
     srcs: [
-        ":clvk-00-GITHUB-PR-810-improve_logging_patch_src_device_cpp",
         "android/patches/clvk-02-GITHUB-PR-808-timeline_semaphore.patch/src/device.cpp/patch",
+        "src/device.cpp",
     ],
     out: ["device.cpp"],
     soc_specific: true,
@@ -473,10 +410,10 @@ cc_genrule {
 
 cc_genrule {
     name: "clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_api_cpp",
-    cmd: "cp $(location :clvk-00-GITHUB-PR-810-improve_logging_patch_src_api_cpp) . && patch -i $(location android/patches/clvk-03-GITHUB-PR-807-cl_khr_command_buffer.patch/src/api.cpp/patch) && cp api.cpp $(out)",
+    cmd: "cp $(location src/api.cpp) . && patch -i $(location android/patches/clvk-03-GITHUB-PR-807-cl_khr_command_buffer.patch/src/api.cpp/patch) && cp api.cpp $(out)",
     srcs: [
-        ":clvk-00-GITHUB-PR-810-improve_logging_patch_src_api_cpp",
         "android/patches/clvk-03-GITHUB-PR-807-cl_khr_command_buffer.patch/src/api.cpp/patch",
+        "src/api.cpp",
     ],
     out: ["api.cpp"],
     soc_specific: true,
@@ -631,17 +568,6 @@ cc_genrule {
 }
 
 cc_genrule {
-    name: "clvk-10-b_499701192-compiler_temp_dir_patch_src_config_def",
-    cmd: "cp $(location :clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_config_def) . && patch -i $(location android/patches/clvk-10-b_499701192-compiler_temp_dir.patch/src/config.def/patch) && cp config.def $(out)",
-    srcs: [
-        ":clvk-03-GITHUB-PR-807-cl_khr_command_buffer_patch_src_config_def",
-        "android/patches/clvk-10-b_499701192-compiler_temp_dir.patch/src/config.def/patch",
-    ],
-    out: ["config.def"],
-    soc_specific: true,
-}
-
-cc_genrule {
     name: "src_printf_cpp",
     cmd: "cp $(in) $(out)",
     srcs: ["src/printf.cpp"],
@@ -722,6 +648,14 @@ cc_genrule {
 }
 
 cc_genrule {
+    name: "src_device_properties_hpp",
+    cmd: "cp $(in) $(out)",
+    srcs: ["src/device_properties.hpp"],
+    out: ["device_properties.hpp"],
+    soc_specific: true,
+}
+
+cc_genrule {
     name: "src_init_hpp",
     cmd: "cp $(in) $(out)",
     srcs: ["src/init.hpp"],
@@ -774,6 +708,14 @@ cc_genrule {
     cmd: "cp $(in) $(out)",
     srcs: ["src/cl_headers.hpp"],
     out: ["cl_headers.hpp"],
+    soc_specific: true,
+}
+
+cc_genrule {
+    name: "src_config_hpp",
+    cmd: "cp $(in) $(out)",
+    srcs: ["src/config.hpp"],
+    out: ["config.hpp"],
     soc_specific: true,
 }
 

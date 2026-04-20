@@ -1,5 +1,5 @@
 diff --git a/src/program.hpp b/src/program.hpp
-index b1405a1..a78cb33 100644
+index 0a3e176..1d6a643 100644
 --- a/src/program.hpp
 +++ b/src/program.hpp
 @@ -428,6 +428,9 @@ using cvk_spec_constant_map = std::map<uint32_t, uint32_t>;
