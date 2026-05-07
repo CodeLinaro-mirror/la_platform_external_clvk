@@ -1,14 +1,20 @@
 diff --git a/src/config.def b/src/config.def
-index 60ada72..ea3ef92 100644
+index e24cba3..d754afb 100644
 --- a/src/config.def
 +++ b/src/config.def
-@@ -27,6 +27,9 @@ OPTION(uint32_t, printf_buffer_size, 1024*1024u)
+@@ -217,6 +217,15 @@ OPTION(std::string, perfetto_trace_dest, "clvk.perfetto-trace")
+ // the application point of view.
+ PROPERTY(bool, reuse_descriptor_set, false)
  
- OPTION(uint32_t, opencl_version, (uint32_t)CL_MAKE_VERSION(3, 0, 0))
- 
++// Use `cvk_semaphore::poll` (instead of `cvk_semaphore::wait`) on the executor
++// thread to know where a semaphore
++// has reached an expected value.
 +OPTION(bool, poll_executor, false)
++
++// Use `cvk_semaphore::poll` (instead of `cvk_semaphore::wait`) on the main
++// thread to know where a semaphore has reached an expected value.
 +PROPERTY(bool, poll_main_thread, false)
 +
- OPTION(bool, build_in_separate_thread, false)
  
- OPTION(bool, init_image_at_creation, false)
+ ////////////////////////////////////////////////////////////
+ // LOGGING & VALIDATION ////////////////////////////////////

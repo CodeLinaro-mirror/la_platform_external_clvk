@@ -19,7 +19,7 @@ index 613d006..f4d4666 100644
  if (CLVK_UNIT_TESTING)
     target_compile_definitions(OpenCL-objects PUBLIC CLVK_UNIT_TESTING_ENABLED)
 diff --git a/src/api.cpp b/src/api.cpp
-index 83f0314..9397e7a 100644
+index 83f0314..bc05062 100644
 --- a/src/api.cpp
 +++ b/src/api.cpp
 @@ -13,6 +13,7 @@
@@ -160,7 +160,7 @@ index 83f0314..9397e7a 100644
      void* map_ptr;
      _cl_event* evt_map;
      size_t image_row_pitch, image_slice_pitch;
-@@ -6659,3 +6724,825 @@ cl_int CLVK_API_CALL clGetKernelSuggestedLocalWorkSizeKHR(
+@@ -6659,3 +6724,845 @@ cl_int CLVK_API_CALL clGetKernelSuggestedLocalWorkSizeKHR(
  
      return CL_SUCCESS;
  }
@@ -620,6 +620,26 @@ index 83f0314..9397e7a 100644
 +
 +    cvk_ndrange ndrange(work_dim, global_work_offset, global_work_size,
 +                        local_work_size);
++    // Try to pick a sensible work-group size if the user didn't specify one.
++    if (local_work_size == nullptr) {
++        icd_downcast(command_buffer)
++            ->queues()
++            .front()
++            ->device()
++            ->select_work_group_size(icd_downcast(kernel), ndrange.gws,
++                                     ndrange.lws);
++        cvk_info_fn("selected local work size: {%u,%u,%u}", ndrange.lws[0],
++                    ndrange.lws[1], ndrange.lws[2]);
++    }
++    // Check work-group size matches the required size if specified
++    auto reqd_work_group_size =
++        icd_downcast(kernel)->required_work_group_size();
++    if (reqd_work_group_size[0] != 0) {
++        if (reqd_work_group_size != ndrange.lws) {
++            cvk_error_fn("work-group size does not match the required size");
++            return CL_INVALID_WORK_GROUP_SIZE;
++        }
++    }
 +
 +    auto cmdbuf = icd_downcast(command_buffer);
 +
@@ -1183,18 +1203,20 @@ index 0000000..3a5cdb2
 +    return static_cast<cvk_api_command_buffer*>(cmdbuf);
 +}
 diff --git a/src/config.def b/src/config.def
-index ea3ef92..03a8829 100644
+index d754afb..558d763 100644
 --- a/src/config.def
 +++ b/src/config.def
-@@ -85,6 +85,8 @@ OPTION(std::set<std::string>, device_extensions_masked, std::set<std::string>())
+@@ -226,6 +226,10 @@ OPTION(bool, poll_executor, false)
+ // thread to know where a semaphore has reached an expected value.
+ PROPERTY(bool, poll_main_thread, false)
  
- PROPERTY(bool, reuse_descriptor_set, false)
- 
++// Use a kernel to implement clEnqueueFillImage, so that the operation is
++// performed on device (Not through a host-to-device transfer).
 +OPTION(bool, fill_image_on_device, false)
 +
- //
- // Logging
- //
+ 
+ ////////////////////////////////////////////////////////////
+ // LOGGING & VALIDATION ////////////////////////////////////
 diff --git a/src/device.cpp b/src/device.cpp
 index 145bfb1..ffe2cf0 100644
 --- a/src/device.cpp
