@@ -194,11 +194,7 @@ struct cvk_kernel_argument_values {
           m_descriptor_sets_refcount(0) {}
 
     ~cvk_kernel_argument_values() {
-        for (auto ds : m_descriptor_sets) {
-            if (ds != VK_NULL_HANDLE) {
-                m_entry_point->free_descriptor_set(ds);
-            }
-        }
+        m_entry_point->free_descriptor_sets(m_descriptor_sets);
     }
 
     static std::shared_ptr<cvk_kernel_argument_values>
@@ -280,6 +276,8 @@ struct cvk_kernel_argument_values {
                 auto mem_downcast = icd_downcast(mem);
                 if (!mem_downcast->is_valid()) {
                     return CL_INVALID_MEM_OBJECT;
+                } else if (size != sizeof(cl_mem)) {
+                    return CL_INVALID_ARG_SIZE;
                 }
                 auto buff = reinterpret_cast<const cvk_buffer*>(mem_downcast);
                 auto dev_addr = buff->device_address();
@@ -324,6 +322,17 @@ struct cvk_kernel_argument_values {
                     return CL_INVALID_MEM_OBJECT;
                 }
                 auto mem = icd_downcast(apimem);
+                if ((arg.info.access_qualifier ==
+                         CL_KERNEL_ARG_ACCESS_READ_ONLY &&
+                     mem->has_flags(CL_MEM_WRITE_ONLY)) ||
+                    (arg.info.access_qualifier ==
+                         CL_KERNEL_ARG_ACCESS_WRITE_ONLY &&
+                     mem->has_flags(CL_MEM_READ_ONLY)) ||
+                    (arg.info.access_qualifier ==
+                         CL_KERNEL_ARG_ACCESS_READ_WRITE &&
+                     !mem->has_flags(CL_MEM_READ_WRITE))) {
+                    return CL_INVALID_ARG_VALUE;
+                }
                 if (!mem->is_valid()) {
                     return CL_INVALID_MEM_OBJECT;
                 }
@@ -374,12 +383,7 @@ struct cvk_kernel_argument_values {
         std::lock_guard<std::mutex> lock(m_lock);
         if (--m_descriptor_sets_refcount == 0) {
             m_is_enqueued = false;
-            for (auto& ds : m_descriptor_sets) {
-                if (ds != VK_NULL_HANDLE) {
-                    m_entry_point->free_descriptor_set(ds);
-                    ds = VK_NULL_HANDLE;
-                }
-            }
+            m_entry_point->free_descriptor_sets(m_descriptor_sets);
         }
     }
 
@@ -426,7 +430,6 @@ private:
     std::vector<bool> m_args_set;
 
     std::unique_ptr<cvk_buffer> m_pod_buffer;
-    std::array<VkDescriptorSet, spir_binary::MAX_DESCRIPTOR_SETS>
-        m_descriptor_sets;
+    cvk_descriptor_set_array m_descriptor_sets;
     uint32_t m_descriptor_sets_refcount;
 };

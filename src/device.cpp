@@ -21,6 +21,7 @@
 #include "config.hpp"
 #include "device.hpp"
 #include "init.hpp"
+#include "kernel.hpp"
 #include "log.hpp"
 #include "memory.hpp"
 
@@ -120,37 +121,6 @@ void cvk_device::init_clvk_runtime_behaviors() {
     m_clvk_properties = create_cvk_device_properties(
         m_properties.deviceName, m_properties.vendorID, m_properties.deviceID,
         m_properties.driverVersion, m_driver_properties.driverID);
-#define SET_DEVICE_PROPERTY(option, print)                                     \
-    do {                                                                       \
-        if (config.option.set) {                                               \
-            m_##option = config.option;                                        \
-        } else {                                                               \
-            m_##option = m_clvk_properties->get_##option();                    \
-        }                                                                      \
-        print(option);                                                         \
-    } while (0)
-
-#define PRINT_U(option) cvk_info_fn(#option ": %u", m_##option);
-#define SET_DEVICE_PROPERTY_U(option) SET_DEVICE_PROPERTY(option, PRINT_U)
-
-#define PRINT_S(option) cvk_info_fn(#option ": %s", m_##option.c_str());
-#define SET_DEVICE_PROPERTY_S(option) SET_DEVICE_PROPERTY(option, PRINT_S)
-
-    SET_DEVICE_PROPERTY_U(max_cmd_batch_size);
-    SET_DEVICE_PROPERTY_U(max_first_cmd_batch_size);
-    SET_DEVICE_PROPERTY_U(max_cmd_group_size);
-    SET_DEVICE_PROPERTY_U(max_first_cmd_group_size);
-
-    SET_DEVICE_PROPERTY_U(physical_addressing);
-    SET_DEVICE_PROPERTY_S(spirv_arch);
-
-    SET_DEVICE_PROPERTY_U(preferred_subgroup_size);
-
-#undef PRINT_U
-#undef PRINT_S
-#undef SET_DEVICE_PROPERTY_U
-#undef SET_DEVICE_PROPERTY_S
-#undef SET_DEVICE_PROPERTY
 }
 
 void cvk_device::init_driver_behaviors() {
@@ -536,13 +506,14 @@ void cvk_device::init_compiler_options() {
         m_device_compiler_options += " -decorate-nonuniform ";
     }
 
+#if COMPILER_AVAILABLE
     // Device specific options
-    m_device_compiler_options +=
-        " " + m_clvk_properties->get_compile_options() + " ";
+    m_device_compiler_options += " " + m_clvk_properties->clspv_options() + " ";
+#endif
 
-    m_device_compiler_options += " -arch=" + m_spirv_arch + " ";
+    m_device_compiler_options += " -arch=" + config.spirv_arch() + " ";
 
-    if (m_physical_addressing) {
+    if (config.physical_addressing()) {
         m_device_compiler_options += " -physical-storage-buffers ";
     }
 
@@ -551,24 +522,8 @@ void cvk_device::init_compiler_options() {
     }
 
     // Builtin options
-    auto parse_builtins = [](std::string s) {
-        std::set<std::string> builtins;
-        size_t pos = 0;
-        size_t comma = s.find(',', pos);
-        while (comma != std::string::npos) {
-            builtins.insert(s.substr(pos, comma - pos));
-            pos = comma + 1;
-            comma = s.find(',', pos);
-        }
-        builtins.insert(s.substr(pos));
-        return builtins;
-    };
-    auto clspv_library_builtins =
-        parse_builtins(config.clspv_library_builtins());
-    auto native_builtins = m_clvk_properties->get_native_builtins();
-    auto clspv_native_builtins = parse_builtins(config.clspv_native_builtins());
-    native_builtins.insert(clspv_native_builtins.begin(),
-                           clspv_native_builtins.end());
+    auto clspv_library_builtins = config.clspv_library_builtins();
+    auto native_builtins = m_clvk_properties->clspv_native_builtins();
 
     std::string builtin_list = "";
     for (const auto& builtin : native_builtins) {
@@ -613,7 +568,6 @@ void cvk_device::init_compiler_options() {
     m_device_compiler_options += " -global-offset ";
     m_device_compiler_options += " -long-vector ";
     m_device_compiler_options += " -module-constants-in-storage-buffer ";
-    m_device_compiler_options += " -cl-arm-non-uniform-work-group-size ";
 }
 
 void cvk_device::build_extension_ils_list() {
@@ -651,6 +605,25 @@ void cvk_device::build_extension_ils_list() {
             (m_features_shader_subgroup_extended_types
                  .shaderSubgroupExtendedTypes == VK_TRUE)) {
             m_has_subgroups_support = true;
+        }
+        if (m_subgroup_properties.supportedOperations &
+            VK_SUBGROUP_FEATURE_SHUFFLE_BIT) {
+            m_extensions.push_back(
+                MAKE_NAME_VERSION(1, 0, 0, "cl_khr_subgroup_shuffle"));
+        }
+        if (supports_subgroup_rotate()) {
+            m_extensions.push_back(
+                MAKE_NAME_VERSION(1, 0, 0, "cl_khr_subgroup_rotate"));
+        }
+        if (m_subgroup_properties.supportedOperations &
+            VK_SUBGROUP_FEATURE_BALLOT_BIT) {
+            m_extensions.push_back(
+                MAKE_NAME_VERSION(1, 0, 0, "cl_khr_subgroup_ballot"));
+        }
+        if (m_subgroup_properties.supportedOperations &
+            VK_SUBGROUP_FEATURE_VOTE_BIT) {
+            m_extensions.push_back(
+                MAKE_NAME_VERSION(1, 0, 0, "cl_khr_subgroup_non_uniform_vote"));
         }
     }
 
@@ -710,19 +683,7 @@ void cvk_device::build_extension_ils_list() {
             1, 0, 0, "cl_arm_integer_dot_product_accumulate_int16"));
     }
 
-    auto split_string = [](std::string input, char delimiter) {
-        std::vector<std::string> outputs;
-        size_t pos = 0;
-        while ((pos = input.find(delimiter)) != std::string::npos) {
-            outputs.push_back(input.substr(0, pos));
-            input.erase(0, pos + 1);
-        }
-        if (input.size() > 0) {
-            outputs.push_back(input);
-        }
-        return outputs;
-    };
-    auto config_extensions = split_string(config.device_extensions(), ',');
+    auto config_extensions = config.device_extensions();
     for (auto& config_extension : config_extensions) {
         cl_name_version extension;
         extension.version = CL_MAKE_VERSION(0, 0, 0);
@@ -732,8 +693,7 @@ void cvk_device::build_extension_ils_list() {
         m_extensions.push_back(extension);
     }
 
-    auto config_extensions_masked =
-        split_string(config.device_extensions_masked(), ',');
+    auto config_extensions_masked = config.device_extensions_masked();
     for (auto& config_extension_masked : config_extensions_masked) {
         for (auto it = m_extensions.begin(); it != m_extensions.end(); it++) {
             if (strcmp(config_extension_masked.c_str(),
@@ -957,15 +917,13 @@ cvk_device::get_pipeline_cache_filename(const cvk_sha1_hash& sha1) const {
 
     // The pipeline cache file path is:
     // ${CLVK_CACHE_DIR}/clvk-pipeline-cache.<UUID>.<SHA1>.bin
-    std::string cache_path = config.cache_dir;
-    cache_path += "/";
-    cache_path += "clvk-pipeline-cache.";
+    std::string cache_path = "clvk-pipeline-cache.";
     cache_path += to_hex_string(m_properties.pipelineCacheUUID, VK_UUID_SIZE);
     cache_path += ".";
     cache_path += to_hex_string(reinterpret_cast<const uint8_t*>(sha1.data()),
                                 SHA1_DIGEST_NUM_BYTES);
     cache_path += ".bin";
-    return cache_path;
+    return append_paths(config.cache_dir, cache_path);
 }
 
 bool cvk_device::get_pipeline_cache(const std::vector<uint32_t>& spirv,
@@ -1240,6 +1198,11 @@ bool cvk_device::supports_capability(spv::Capability capability) const {
     case spv::CapabilityGroupNonUniformBallot:
         return m_subgroup_properties.supportedOperations &
                VK_SUBGROUP_FEATURE_BALLOT_BIT;
+    case spv::CapabilityGroupNonUniformShuffle:
+        return m_subgroup_properties.supportedOperations &
+               VK_SUBGROUP_FEATURE_SHUFFLE_BIT;
+    case spv::CapabilityGroupNonUniformRotateKHR:
+        return supports_subgroup_rotate();
     case spv::CapabilityVulkanMemoryModel:
         return m_features_vulkan_memory_model.vulkanMemoryModel;
     case spv::CapabilityShaderNonUniform:
@@ -1264,9 +1227,14 @@ bool cvk_device::supports_capability(spv::Capability capability) const {
 }
 
 void cvk_device::select_work_group_size(
-    const std::array<uint32_t, 3>& global_size,
+    cvk_kernel* kernel, const std::array<uint32_t, 3>& global_size,
     std::array<uint32_t, 3>& local_size) const {
 
+    auto required_work_group_size = kernel->required_work_group_size();
+    if (required_work_group_size[0] != 0) {
+        local_size = required_work_group_size;
+        return;
+    }
     // Start at (1,1,1), which is always valid.
     local_size = {1, 1, 1};
 

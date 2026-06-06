@@ -1,0 +1,15 @@
+diff --git a/src/config.def b/src/config.def
+index d754afb..558d763 100644
+--- a/src/config.def
++++ b/src/config.def
+@@ -226,6 +226,10 @@ OPTION(bool, poll_executor, false)
+ // thread to know where a semaphore has reached an expected value.
+ PROPERTY(bool, poll_main_thread, false)
+ 
++// Use a kernel to implement clEnqueueFillImage, so that the operation is
++// performed on device (Not through a host-to-device transfer).
++OPTION(bool, fill_image_on_device, false)
++
+ 
+ ////////////////////////////////////////////////////////////
+ // LOGGING & VALIDATION ////////////////////////////////////
