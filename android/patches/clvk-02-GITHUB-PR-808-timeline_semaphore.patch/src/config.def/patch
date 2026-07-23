@@ -1,8 +1,8 @@
 diff --git a/src/config.def b/src/config.def
-index e24cba3..d754afb 100644
+index 828b332..b362f25 100644
 --- a/src/config.def
 +++ b/src/config.def
-@@ -217,6 +217,15 @@ OPTION(std::string, perfetto_trace_dest, "clvk.perfetto-trace")
+@@ -216,6 +216,15 @@ OPTION(std::string, perfetto_trace_dest, "clvk.perfetto-trace")
  // the application point of view.
  PROPERTY(bool, reuse_descriptor_set, false)
  

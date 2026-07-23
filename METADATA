@@ -8,14 +8,14 @@ third_party {
   license_type: NOTICE
   last_upgrade_date {
     year: 2026
-    month: 5
-    day: 7
+    month: 7
+    day: 23
   }
   homepage: "https://github.com/kpet/clvk"
   identifier {
     type: "Git"
     value: "https://github.com/kpet/clvk"
-    version: "6f1494a0044d455da3170a01f626bfe1ae99535b"
+    version: "45ea290a4b5ad023029ffa2a06d2069a0ed2ab94"
     primary_source: true
   }
 }
