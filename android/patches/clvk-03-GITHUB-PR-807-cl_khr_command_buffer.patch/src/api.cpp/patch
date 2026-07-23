@@ -1,5 +1,5 @@
 diff --git a/src/api.cpp b/src/api.cpp
-index 83f0314..bc05062 100644
+index 1037fd1..28cb1ba 100644
 --- a/src/api.cpp
 +++ b/src/api.cpp
 @@ -13,6 +13,7 @@
@@ -120,7 +120,7 @@ index 83f0314..bc05062 100644
      TRACE_INSTANT("clCreateUserEvent-event", "event", (uintptr_t)event);
  
      if (errcode_ret != nullptr) {
-@@ -5484,6 +5536,19 @@ cl_int CLVK_API_CALL clEnqueueFillImage(
+@@ -5475,6 +5527,19 @@ cl_int CLVK_API_CALL clEnqueueFillImage(
      // Create image map command
      std::array<size_t, 3> reg = {region[0], region[1], region[2]};
  
@@ -140,7 +140,7 @@ index 83f0314..bc05062 100644
      void* map_ptr;
      _cl_event* evt_map;
      size_t image_row_pitch, image_slice_pitch;
-@@ -6659,3 +6724,845 @@ cl_int CLVK_API_CALL clGetKernelSuggestedLocalWorkSizeKHR(
+@@ -6650,3 +6715,846 @@ cl_int CLVK_API_CALL clGetKernelSuggestedLocalWorkSizeKHR(
  
      return CL_SUCCESS;
  }
@@ -557,7 +557,8 @@ index 83f0314..bc05062 100644
 +    cl_uint num_sync_points_in_wait_list,
 +    const cl_sync_point_khr* sync_point_wait_list,
 +    cl_sync_point_khr* sync_point, cl_mutable_command_khr* mutable_handle) {
-+    TRACE_FUNCTION("command_buffer", (uintptr_t)command_buffer);
++    TRACE_FUNCTION("command_buffer", (uintptr_t)command_buffer, "kernel",
++                   (uintptr_t)kernel);
 +    LOG_API_CALL("command_buffer = %p", command_buffer);
 +
 +    if (command_queue != nullptr) {

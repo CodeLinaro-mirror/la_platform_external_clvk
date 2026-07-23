@@ -1,8 +1,8 @@
 diff --git a/src/event.cpp b/src/event.cpp
-index 1dcf88a..143cc21 100644
+index 1dcf88a..0610954 100644
 --- a/src/event.cpp
 +++ b/src/event.cpp
-@@ -32,15 +32,25 @@ cvk_event_command::cvk_event_command(cvk_context* ctx, cvk_command* cmd,
+@@ -32,15 +32,32 @@ cvk_event_command::cvk_event_command(cvk_context* ctx, cvk_command* cmd,
          m_status = CL_QUEUED;
          m_command_type = cmd->type();
      }
@@ -13,6 +13,13 @@ index 1dcf88a..143cc21 100644
 +        uint64_t value;
 +        queue->get_next_semaphore_and_value(&sem, &value, m_command_type);
 +        m_cv = std::make_unique<cvk_semaphore_condition_variable>(sem, value);
++    }
++}
++
++cvk_event_command::~cvk_event_command() {
++    if (m_query_pool != VK_NULL_HANDLE) {
++        auto vkdev = m_queue->device()->vulkan_device();
++        vkDestroyQueryPool(vkdev, m_query_pool, nullptr);
 +    }
  }
  
@@ -32,7 +39,7 @@ index 1dcf88a..143cc21 100644
      m_status = status;
  
      if (m_queue && m_queue->has_property(CL_QUEUE_PROFILING_ENABLE) && m_cmd &&
-@@ -56,14 +66,14 @@ void cvk_event_command::set_status(cl_int status) {
+@@ -56,14 +73,14 @@ void cvk_event_command::set_status(cl_int status) {
          }
      }
  

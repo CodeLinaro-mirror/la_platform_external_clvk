@@ -1,8 +1,8 @@
 diff --git a/src/device.cpp b/src/device.cpp
-index 145bfb1..ffe2cf0 100644
+index a70831d..d4f60bb 100644
 --- a/src/device.cpp
 +++ b/src/device.cpp
-@@ -605,6 +605,7 @@ void cvk_device::build_extension_ils_list() {
+@@ -597,6 +597,7 @@ void cvk_device::build_extension_ils_list() {
          MAKE_NAME_VERSION(1, 0, 0, "cl_khr_3d_image_writes"),
          // MAKE_NAME_VERSION(0, 9, 0, "cl_khr_semaphore"),
          MAKE_NAME_VERSION(1, 0, 0, "cl_khr_spirv_linkonce_odr"),

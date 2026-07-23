@@ -19,7 +19,7 @@ index 613d006..f4d4666 100644
  if (CLVK_UNIT_TESTING)
     target_compile_definitions(OpenCL-objects PUBLIC CLVK_UNIT_TESTING_ENABLED)
 diff --git a/src/api.cpp b/src/api.cpp
-index 83f0314..bc05062 100644
+index 1037fd1..28cb1ba 100644
 --- a/src/api.cpp
 +++ b/src/api.cpp
 @@ -13,6 +13,7 @@
@@ -140,7 +140,7 @@ index 83f0314..bc05062 100644
      TRACE_INSTANT("clCreateUserEvent-event", "event", (uintptr_t)event);
  
      if (errcode_ret != nullptr) {
-@@ -5484,6 +5536,19 @@ cl_int CLVK_API_CALL clEnqueueFillImage(
+@@ -5475,6 +5527,19 @@ cl_int CLVK_API_CALL clEnqueueFillImage(
      // Create image map command
      std::array<size_t, 3> reg = {region[0], region[1], region[2]};
  
@@ -160,7 +160,7 @@ index 83f0314..bc05062 100644
      void* map_ptr;
      _cl_event* evt_map;
      size_t image_row_pitch, image_slice_pitch;
-@@ -6659,3 +6724,845 @@ cl_int CLVK_API_CALL clGetKernelSuggestedLocalWorkSizeKHR(
+@@ -6650,3 +6715,846 @@ cl_int CLVK_API_CALL clGetKernelSuggestedLocalWorkSizeKHR(
  
      return CL_SUCCESS;
  }
@@ -577,7 +577,8 @@ index 83f0314..bc05062 100644
 +    cl_uint num_sync_points_in_wait_list,
 +    const cl_sync_point_khr* sync_point_wait_list,
 +    cl_sync_point_khr* sync_point, cl_mutable_command_khr* mutable_handle) {
-+    TRACE_FUNCTION("command_buffer", (uintptr_t)command_buffer);
++    TRACE_FUNCTION("command_buffer", (uintptr_t)command_buffer, "kernel",
++                   (uintptr_t)kernel);
 +    LOG_API_CALL("command_buffer = %p", command_buffer);
 +
 +    if (command_queue != nullptr) {
@@ -1203,10 +1204,10 @@ index 0000000..3a5cdb2
 +    return static_cast<cvk_api_command_buffer*>(cmdbuf);
 +}
 diff --git a/src/config.def b/src/config.def
-index d754afb..558d763 100644
+index b362f25..c3b4801 100644
 --- a/src/config.def
 +++ b/src/config.def
-@@ -226,6 +226,10 @@ OPTION(bool, poll_executor, false)
+@@ -225,6 +225,10 @@ OPTION(bool, poll_executor, false)
  // thread to know where a semaphore has reached an expected value.
  PROPERTY(bool, poll_main_thread, false)
  
@@ -1218,10 +1219,10 @@ index d754afb..558d763 100644
  ////////////////////////////////////////////////////////////
  // LOGGING & VALIDATION ////////////////////////////////////
 diff --git a/src/device.cpp b/src/device.cpp
-index 145bfb1..ffe2cf0 100644
+index a70831d..d4f60bb 100644
 --- a/src/device.cpp
 +++ b/src/device.cpp
-@@ -605,6 +605,7 @@ void cvk_device::build_extension_ils_list() {
+@@ -597,6 +597,7 @@ void cvk_device::build_extension_ils_list() {
          MAKE_NAME_VERSION(1, 0, 0, "cl_khr_3d_image_writes"),
          // MAKE_NAME_VERSION(0, 9, 0, "cl_khr_semaphore"),
          MAKE_NAME_VERSION(1, 0, 0, "cl_khr_spirv_linkonce_odr"),
@@ -1247,7 +1248,7 @@ index 145bfb1..ffe2cf0 100644
      // Start at (1,1,1), which is always valid.
      local_size = {1, 1, 1};
 diff --git a/src/event.cpp b/src/event.cpp
-index 143cc21..620e992 100644
+index 0610954..620e992 100644
 --- a/src/event.cpp
 +++ b/src/event.cpp
 @@ -22,15 +22,14 @@ static const cl_profiling_info status_to_profiling_info[4] = {
@@ -1271,21 +1272,7 @@ index 143cc21..620e992 100644
      }
      if (m_command_type == CL_COMMAND_USER || !queue->use_timeline_semaphore()) {
          m_cv = std::make_unique<cvk_std_condition_variable>();
-@@ -42,6 +41,13 @@ cvk_event_command::cvk_event_command(cvk_context* ctx, cvk_command* cmd,
-     }
- }
- 
-+cvk_event_command::~cvk_event_command() {
-+    if (m_query_pool != VK_NULL_HANDLE) {
-+        auto vkdev = m_queue->device()->vulkan_device();
-+        vkDestroyQueryPool(vkdev, m_query_pool, nullptr);
-+    }
-+}
-+
- void cvk_event_command::set_status_no_lock(cl_int status,
-                                            std::unique_lock<std::mutex>& lock) {
-     if (status >= m_status) {
-@@ -53,15 +59,23 @@ void cvk_event_command::set_status_no_lock(cl_int status,
+@@ -60,15 +59,23 @@ void cvk_event_command::set_status_no_lock(cl_int status,
                      status);
      m_status = status;
  
@@ -1313,7 +1300,7 @@ index 143cc21..620e992 100644
              }
          }
      }
-@@ -77,3 +91,50 @@ void cvk_event_command::set_status_no_lock(cl_int status,
+@@ -84,3 +91,50 @@ void cvk_event_command::set_status_no_lock(cl_int status,
          m_cv->notify();
      }
  }
@@ -1459,14 +1446,14 @@ index 1926245..c0f8e1d 100644
          CASE(CLVK_COMMAND_IMAGE_INIT);
      default:
 diff --git a/src/memory.cpp b/src/memory.cpp
-index f1b7113..99acee0 100644
+index 83a7edb..7f8a810 100644
 --- a/src/memory.cpp
 +++ b/src/memory.cpp
-@@ -325,7 +325,21 @@ cvk_image* cvk_image::create(cvk_context* ctx, cl_mem_flags flags,
-     return image.release();
+@@ -323,7 +323,21 @@ cvk_image* cvk_image::create(cvk_context* ctx, cl_mem_flags flags,
+     return *errcode_ret == CL_SUCCESS ? image.release() : nullptr;
  }
  
--bool cvk_image::init_vulkan_image() {
+-cl_int cvk_image::init_vulkan_image() {
 +cvk_image* cvk_image::create_write_enable_image_from(cvk_image* image) {
 +    auto properties = image->properties();
 +    auto image_write_enabled =
@@ -1480,13 +1467,13 @@ index f1b7113..99acee0 100644
 +    return image_write_enabled.release();
 +}
 +
-+bool cvk_image::init_vulkan_image(
++cl_int cvk_image::init_vulkan_image(
 +    std::shared_ptr<cvk_memory_allocation> memory) {
      // Translate image type and size
      VkImageType image_type;
      VkImageViewType view_type;
-@@ -431,25 +445,29 @@ bool cvk_image::init_vulkan_image() {
-         return false;
+@@ -454,25 +468,29 @@ cl_int cvk_image::init_vulkan_image() {
+         return CL_MEM_OBJECT_ALLOCATION_FAILURE;
      }
  
 -    CVK_ASSERT(m_desc.image_type != CL_MEM_OBJECT_IMAGE1D_BUFFER);
@@ -1495,9 +1482,9 @@ index f1b7113..99acee0 100644
 -        device->select_memory_for(m_image);
 -    if (params.memory_type_index == VK_MAX_MEMORY_TYPES) {
 -        cvk_error_fn("Could not get memory type!");
--        return false;
+-        return CL_MEM_OBJECT_ALLOCATION_FAILURE;
 -    }
-+    if (memory != nullptr) {
++    if (memory != VK_NULL_HANDLE) {
 +        m_memory = memory;
 +    } else {
 +        CVK_ASSERT(m_desc.image_type != CL_MEM_OBJECT_IMAGE1D_BUFFER);
@@ -1506,7 +1493,7 @@ index f1b7113..99acee0 100644
 +            device->select_memory_for(m_image);
 +        if (params.memory_type_index == VK_MAX_MEMORY_TYPES) {
 +            cvk_error_fn("Could not get memory type!");
-+            return false;
++            return CL_MEM_OBJECT_ALLOCATION_FAILURE;
 +        }
  
 -    // Allocate memory
@@ -1523,20 +1510,20 @@ index f1b7113..99acee0 100644
  
 -    if (res != VK_SUCCESS) {
 -        cvk_error_fn("Could not allocate memory!");
--        return false;
+-        return CL_MEM_OBJECT_ALLOCATION_FAILURE;
 +        if (res != VK_SUCCESS) {
 +            cvk_error_fn("Could not allocate memory!");
-+            return false;
++            return CL_MEM_OBJECT_ALLOCATION_FAILURE;
 +        }
      }
  
      // Bind the image to memory
-@@ -582,11 +600,11 @@ bool cvk_image::init_vulkan_texel_buffer() {
-     return true;
+@@ -605,11 +623,11 @@ cl_int cvk_image::init_vulkan_texel_buffer() {
+     return CL_SUCCESS;
  }
  
--bool cvk_image::init() {
-+bool cvk_image::init(std::shared_ptr<cvk_memory_allocation> memory) {
+-cl_int cvk_image::init() {
++cl_int cvk_image::init(std::shared_ptr<cvk_memory_allocation> memory) {
      if (is_backed_by_buffer_view()) {
          return init_vulkan_texel_buffer();
      } else {
@@ -1546,18 +1533,19 @@ index f1b7113..99acee0 100644
  }
  
 diff --git a/src/memory.hpp b/src/memory.hpp
-index 24933e8..ad30e8e 100644
+index a0e6919..8c6e9c9 100644
 --- a/src/memory.hpp
 +++ b/src/memory.hpp
-@@ -638,6 +638,7 @@ struct cvk_image : public cvk_mem {
-                              const cl_image_desc* desc,
-                              const cl_image_format* format, void* host_ptr,
-                              std::vector<cl_mem_properties>&& properties);
-+    static cvk_image* create_write_enable_image_from(cvk_image* image);
+@@ -640,6 +640,8 @@ struct cvk_image : public cvk_mem {
+                              std::vector<cl_mem_properties>&& properties,
+                              cl_int* errcode_ret);
  
++    static cvk_image* create_write_enable_image_from(cvk_image* image);
++
      bool is_backed_by_buffer_view() const {
          return type() == CL_MEM_OBJECT_IMAGE1D_BUFFER;
-@@ -700,6 +701,7 @@ struct cvk_image : public cvk_mem {
+     }
+@@ -701,6 +703,7 @@ struct cvk_image : public cvk_mem {
      cvk_mem* buffer() const { return icd_downcast(m_desc.buffer); }
      cl_uint num_mip_levels() const { return m_desc.num_mip_levels; }
      cl_uint num_samples() const { return m_desc.num_samples; }
@@ -1565,15 +1553,15 @@ index 24933e8..ad30e8e 100644
  
      bool has_same_format(const cvk_image* other) const {
          auto fmt = format();
-@@ -828,9 +830,9 @@ struct cvk_image : public cvk_mem {
+@@ -829,9 +832,9 @@ struct cvk_image : public cvk_mem {
                                size_t* size_ret) const;
  
  private:
--    bool init_vulkan_image();
-+    bool init_vulkan_image(std::shared_ptr<cvk_memory_allocation> memory);
-     bool init_vulkan_texel_buffer();
--    bool init();
-+    bool init(std::shared_ptr<cvk_memory_allocation> memory = nullptr);
+-    cl_int init_vulkan_image();
++    cl_int init_vulkan_image(std::shared_ptr<cvk_memory_allocation> memory);
+     cl_int init_vulkan_texel_buffer();
+-    cl_int init();
++    cl_int init(std::shared_ptr<cvk_memory_allocation> memory = nullptr);
  
      size_t num_channels() const {
          switch (m_format.image_channel_order) {
@@ -1590,7 +1578,7 @@ index d1de855..5e7ac89 100644
  
  template <object_magic magic> struct object_magic_header {
 diff --git a/src/queue.cpp b/src/queue.cpp
-index 15a1848..139140b 100644
+index 15a1848..842304b 100644
 --- a/src/queue.cpp
 +++ b/src/queue.cpp
 @@ -154,19 +154,19 @@ cl_int cvk_command_queue::enqueue_command_with_retry(cvk_command* cmd,
@@ -1743,7 +1731,7 @@ index 15a1848..139140b 100644
  cl_int cvk_command_batchable::do_action() {
      CVK_ASSERT(m_command_buffer);
  
-@@ -2011,3 +1992,178 @@ cvk_command_image_init::build_batchable_inner(cvk_command_buffer& cmdbuf) {
+@@ -2011,3 +1992,174 @@ cvk_command_image_init::build_batchable_inner(cvk_command_buffer& cmdbuf) {
  
      return CL_SUCCESS;
  }
@@ -1822,24 +1810,24 @@ index 15a1848..139140b 100644
 +    default:
 +        CVK_ASSERT(false);
 +        return nullptr;
++    case CL_SNORM_INT8:
++    case CL_SNORM_INT16:
 +    case CL_UNORM_SHORT_565:
 +    case CL_UNORM_SHORT_555:
 +    case CL_UNORM_INT_101010:
 +    case CL_UNORM_INT_101010_2:
 +    case CL_UNORM_INT8:
 +    case CL_UNORM_INT16:
-+        return "ui";
-+    case CL_UNSIGNED_INT8:
-+    case CL_UNSIGNED_INT16:
-+    case CL_UNSIGNED_INT32:
-+    case CL_SIGNED_INT8:
-+    case CL_SIGNED_INT16:
-+    case CL_SIGNED_INT32:
 +    case CL_FLOAT:
 +    case CL_HALF_FLOAT:
 +        return "f";
-+    case CL_SNORM_INT8:
-+    case CL_SNORM_INT16:
++    case CL_UNSIGNED_INT8:
++    case CL_UNSIGNED_INT16:
++    case CL_UNSIGNED_INT32:
++        return "ui";
++    case CL_SIGNED_INT8:
++    case CL_SIGNED_INT16:
++    case CL_SIGNED_INT32:
 +        return "i";
 +    }
 +}
@@ -1883,47 +1871,43 @@ index 15a1848..139140b 100644
 +}
 +
 +void cvk_command_fill_image_on_device::get_image_color(char* color) const {
++    auto fill_color = static_cast<const uint32_t*>(
++        static_cast<const void*>(m_fill_color.data()));
 +    switch (m_image->format().image_channel_data_type) {
 +    default:
 +        CVK_ASSERT(false);
 +        break;
++    case CL_SNORM_INT8:
++    case CL_SNORM_INT16:
 +    case CL_UNORM_SHORT_565:
 +    case CL_UNORM_SHORT_555:
 +    case CL_UNORM_INT_101010:
 +    case CL_UNORM_INT_101010_2:
 +    case CL_UNORM_INT8:
-+    case CL_UNORM_INT16: {
-+        auto fill_color = static_cast<const uint32_t*>(
-+            static_cast<const void*>(m_fill_color.data()));
-+        sprintf(color, "(uint4)(%u, %u, %u, %u)", fill_color[0], fill_color[1],
-+                fill_color[2], fill_color[3]);
-+    } break;
-+    case CL_UNSIGNED_INT8:
-+    case CL_UNSIGNED_INT16:
-+    case CL_UNSIGNED_INT32:
-+    case CL_SIGNED_INT8:
-+    case CL_SIGNED_INT16:
-+    case CL_SIGNED_INT32:
++    case CL_UNORM_INT16:
 +    case CL_FLOAT:
-+    case CL_HALF_FLOAT: {
-+        auto fill_color = static_cast<const uint32_t*>(
-+            static_cast<const void*>(m_fill_color.data()));
++    case CL_HALF_FLOAT:
 +        sprintf(color,
 +                "(float4)(as_float(0x%x), as_float(0x%x), as_float(0x%x), "
 +                "as_float(0x%x))",
 +                fill_color[0], fill_color[1], fill_color[2], fill_color[3]);
-+    } break;
-+    case CL_SNORM_INT8:
-+    case CL_SNORM_INT16: {
-+        auto fill_color = static_cast<const int32_t*>(
-+            static_cast<const void*>(m_fill_color.data()));
++        break;
++    case CL_UNSIGNED_INT8:
++    case CL_UNSIGNED_INT16:
++    case CL_UNSIGNED_INT32:
++        sprintf(color, "(uint4)(%u, %u, %u, %u)", fill_color[0], fill_color[1],
++                fill_color[2], fill_color[3]);
++        break;
++    case CL_SIGNED_INT8:
++    case CL_SIGNED_INT16:
++    case CL_SIGNED_INT32:
 +        sprintf(color, "(int4)(%i, %i, %i, %i)", fill_color[0], fill_color[1],
 +                fill_color[2], fill_color[3]);
-+    } break;
++        break;
 +    }
 +}
 diff --git a/src/queue.hpp b/src/queue.hpp
-index 68b6930..ac57419 100644
+index 9e3962d..dd93c13 100644
 --- a/src/queue.hpp
 +++ b/src/queue.hpp
 @@ -422,11 +422,10 @@ protected:
@@ -1949,7 +1933,7 @@ index 68b6930..ac57419 100644
      virtual bool can_be_batched() const { return false; }
  
      virtual bool is_built_before_enqueue() const { return true; }
-@@ -531,6 +532,16 @@ struct cvk_command {
+@@ -536,6 +537,16 @@ struct cvk_command {
          return CL_SUCCESS;
      }
  
@@ -1966,7 +1950,7 @@ index 68b6930..ac57419 100644
  protected:
      cl_command_type m_type;
      cvk_command_queue_holder m_queue;
-@@ -578,6 +589,11 @@ struct cvk_command_buffer_host_copy final
+@@ -583,6 +594,11 @@ struct cvk_command_buffer_host_copy final
          return {m_buffer};
      }
  
@@ -1978,7 +1962,7 @@ index 68b6930..ac57419 100644
  private:
      CHECK_RETURN cl_int do_action() override final;
  
-@@ -646,16 +662,28 @@ struct cvk_command_copy_host_buffer_rect final : public cvk_command {
+@@ -651,16 +667,28 @@ struct cvk_command_copy_host_buffer_rect final : public cvk_command {
          const size_t* region, size_t host_row_pitch, size_t host_slice_pitch,
          size_t buffer_row_pitch, size_t buffer_slice_pitch,
          size_t elem_size = 1)
@@ -2012,7 +1996,7 @@ index 68b6930..ac57419 100644
  private:
      CHECK_RETURN cl_int do_action() override final;
  
-@@ -676,6 +704,12 @@ struct cvk_command_copy_buffer final : public cvk_command {
+@@ -681,6 +709,12 @@ struct cvk_command_copy_buffer final : public cvk_command {
          return {m_src_buffer, m_dst_buffer};
      }
  
@@ -2025,7 +2009,7 @@ index 68b6930..ac57419 100644
  private:
      CHECK_RETURN cl_int do_action() override final;
  
-@@ -693,15 +727,26 @@ struct cvk_command_copy_buffer_rect final : public cvk_command {
+@@ -698,15 +732,26 @@ struct cvk_command_copy_buffer_rect final : public cvk_command {
                                   const size_t* dst_origin, const size_t* region,
                                   size_t src_row_pitch, size_t src_slice_pitch,
                                   size_t dst_row_pitch, size_t dst_slice_pitch)
@@ -2055,7 +2039,7 @@ index 68b6930..ac57419 100644
  private:
      CHECK_RETURN cl_int do_action() override final;
  
-@@ -724,6 +769,12 @@ struct cvk_command_fill_buffer final : public cvk_command_buffer_base_region {
+@@ -729,6 +774,12 @@ struct cvk_command_fill_buffer final : public cvk_command_buffer_base_region {
          return {m_buffer};
      }
  
@@ -2068,7 +2052,7 @@ index 68b6930..ac57419 100644
  private:
      CHECK_RETURN cl_int do_action() override final;
  
-@@ -734,51 +785,17 @@ private:
+@@ -739,51 +790,17 @@ private:
  
  struct cvk_command_batchable : public cvk_command {
      cvk_command_batchable(cl_command_type type, cvk_command_queue* queue)
@@ -2121,7 +2105,7 @@ index 68b6930..ac57419 100644
      CHECK_RETURN cl_int
      set_profiling_info(cl_profiling_info pinfo) override final {
          if (!m_queue->profiling_on_device()) {
-@@ -792,7 +809,7 @@ struct cvk_command_batchable : public cvk_command {
+@@ -797,7 +814,7 @@ struct cvk_command_batchable : public cvk_command {
              return m_queue->device()->update_device_host_timer();
          } else {
              CVK_ASSERT(pinfo == CL_PROFILING_COMMAND_END);
@@ -2130,7 +2114,7 @@ index 68b6930..ac57419 100644
          }
      }
  
-@@ -801,11 +818,6 @@ private:
+@@ -806,11 +823,6 @@ private:
      CHECK_RETURN cl_int do_action() override;
  
      std::unique_ptr<cvk_command_buffer> m_command_buffer;
@@ -2142,7 +2126,7 @@ index 68b6930..ac57419 100644
  };
  
  struct cvk_ndrange {
-@@ -845,8 +857,14 @@ struct cvk_command_kernel final : public cvk_command_batchable {
+@@ -850,8 +862,14 @@ struct cvk_command_kernel final : public cvk_command_batchable {
      cvk_command_kernel(cvk_command_queue* q, cvk_kernel* kernel, uint32_t dims,
                         const cvk_ndrange& ndrange)
          : cvk_command_batchable(CL_COMMAND_NDRANGE_KERNEL, q), m_kernel(kernel),
@@ -2159,7 +2143,7 @@ index 68b6930..ac57419 100644
  
      ~cvk_command_kernel() {
          if (m_argument_values) {
-@@ -871,6 +889,10 @@ struct cvk_command_kernel final : public cvk_command_batchable {
+@@ -876,6 +894,10 @@ struct cvk_command_kernel final : public cvk_command_batchable {
          return argvals->memory_objects();
      }
  
@@ -2170,7 +2154,7 @@ index 68b6930..ac57419 100644
  private:
      CHECK_RETURN cl_int do_post_action() override final;
  
-@@ -898,6 +920,15 @@ struct cvk_command_batch : public cvk_command {
+@@ -903,6 +925,15 @@ struct cvk_command_batch : public cvk_command {
      cvk_command_batch(cvk_command_queue* queue)
          : cvk_command(CLVK_COMMAND_BATCH, queue), m_submitted(false) {}
  
@@ -2186,7 +2170,7 @@ index 68b6930..ac57419 100644
      cl_int add_command(cvk_command_batchable* cmd) {
          if (!m_command_buffer) {
              // Create command buffer and start recording on first call
-@@ -916,6 +947,9 @@ struct cvk_command_batch : public cvk_command {
+@@ -921,6 +952,9 @@ struct cvk_command_batch : public cvk_command {
          cvk_debug_fn("add command %p (%s) to batch %p", cmd,
                       cl_command_type_to_string(cmd->type()), this);
          m_commands.emplace_back(cmd);
@@ -2196,7 +2180,7 @@ index 68b6930..ac57419 100644
  
          return ret;
      }
-@@ -935,50 +969,80 @@ struct cvk_command_batch : public cvk_command {
+@@ -940,50 +974,80 @@ struct cvk_command_batch : public cvk_command {
          if (m_queue->profiling_on_device()) {
              if (pinfo == CL_PROFILING_COMMAND_START) {
                  return status;
@@ -2294,7 +2278,7 @@ index 68b6930..ac57419 100644
      std::unique_ptr<cvk_command_buffer> m_command_buffer;
  };
  
-@@ -1001,6 +1065,11 @@ struct cvk_command_map_buffer final : public cvk_command_buffer_base_region {
+@@ -1006,6 +1070,11 @@ struct cvk_command_map_buffer final : public cvk_command_buffer_base_region {
          return {m_buffer};
      }
  
@@ -2306,7 +2290,7 @@ index 68b6930..ac57419 100644
  private:
      CHECK_RETURN cl_int do_action() override final;
  
-@@ -1021,6 +1090,10 @@ struct cvk_command_unmap_buffer final : public cvk_command_buffer_base {
+@@ -1026,6 +1095,10 @@ struct cvk_command_unmap_buffer final : public cvk_command_buffer_base {
          return {m_buffer};
      }
  
@@ -2317,7 +2301,7 @@ index 68b6930..ac57419 100644
  private:
      CHECK_RETURN cl_int do_action() override final;
  
-@@ -1033,6 +1106,10 @@ struct cvk_command_dep : public cvk_command {
+@@ -1038,6 +1111,10 @@ struct cvk_command_dep : public cvk_command {
  
      const std::vector<cvk_mem*> memory_objects() const override { return {}; }
  
@@ -2328,7 +2312,7 @@ index 68b6930..ac57419 100644
  private:
      CHECK_RETURN cl_int do_action() override final { return CL_COMPLETE; }
  };
-@@ -1064,6 +1141,12 @@ struct cvk_command_buffer_image_copy final : public cvk_command_batchable {
+@@ -1069,6 +1146,12 @@ struct cvk_command_buffer_image_copy final : public cvk_command_batchable {
          return {m_buffer, m_image};
      }
  
@@ -2341,7 +2325,7 @@ index 68b6930..ac57419 100644
  private:
      void build_inner_image_to_buffer(cvk_command_buffer& cmdbuf,
                                       const VkBufferImageCopy& region);
-@@ -1087,6 +1170,10 @@ struct cvk_command_map_image final : public cvk_command {
+@@ -1092,6 +1175,10 @@ struct cvk_command_map_image final : public cvk_command {
          return {m_image};
      }
  
@@ -2352,7 +2336,7 @@ index 68b6930..ac57419 100644
  private:
      CHECK_RETURN cl_int do_action() override final { return CL_COMPLETE; };
  
-@@ -1106,6 +1193,10 @@ struct cvk_command_unmap_image final : public cvk_command {
+@@ -1111,6 +1198,10 @@ struct cvk_command_unmap_image final : public cvk_command {
          return {m_image};
      }
  
@@ -2363,7 +2347,7 @@ index 68b6930..ac57419 100644
  private:
      CHECK_RETURN cl_int do_action() override final;
  
-@@ -1131,6 +1222,12 @@ struct cvk_command_image_image_copy final : public cvk_command_batchable {
+@@ -1136,6 +1227,12 @@ struct cvk_command_image_image_copy final : public cvk_command_batchable {
          return {m_src_image, m_dst_image};
      }
  
@@ -2376,7 +2360,7 @@ index 68b6930..ac57419 100644
  private:
      cvk_image_holder m_src_image;
      cvk_image_holder m_dst_image;
-@@ -1150,6 +1247,11 @@ struct cvk_command_fill_image final : public cvk_command {
+@@ -1155,6 +1252,11 @@ struct cvk_command_fill_image final : public cvk_command {
  
      const std::vector<cvk_mem*> memory_objects() const override { return {}; }
  
@@ -2388,10 +2372,18 @@ index 68b6930..ac57419 100644
  private:
      CHECK_RETURN cl_int do_action() override final;
  
-@@ -1159,6 +1261,67 @@ private:
-     std::array<size_t, 3> m_region;
- };
+@@ -1176,6 +1278,71 @@ struct cvk_command_image_init final : public cvk_command_batchable {
+     build_batchable_inner(cvk_command_buffer& cmdbuf) override final;
+     ~cvk_command_image_init() { m_image->discard_init_data(); }
  
++    cvk_command* clone(cvk_command_queue* queue) override final {
++        return new cvk_command_image_init(queue, m_image);
++    }
++
++private:
++    cvk_image_holder m_image;
++};
++
 +struct cvk_command_fill_image_on_device final : public cvk_command_batchable {
 +    cvk_command_fill_image_on_device(cvk_command_queue* queue, cl_mem image,
 +                                     const std::array<uint8_t, 16> fill_color,
@@ -2436,7 +2428,7 @@ index 68b6930..ac57419 100644
 +                                                    m_work_offset, m_work_size);
 +    }
 +
-+private:
+ private:
 +    cl_uint dimensions() const;
 +    const char* get_image_access_qualifier() const;
 +    const char* get_image_type() const;
@@ -2444,26 +2436,11 @@ index 68b6930..ac57419 100644
 +    void get_image_color(char* color) const;
 +
 +    cl_mem m_mem;
-+    cvk_image_holder m_image;
+     cvk_image_holder m_image;
 +    cvk_image_holder m_image_write_enabled;
 +    std::array<uint8_t, 16> m_fill_color;
 +    std::array<size_t, 3> m_work_offset;
 +    std::array<size_t, 3> m_work_size;
 +    std::array<size_t, 3> m_local_size;
 +    std::unique_ptr<cvk_command_kernel> m_cmd_kernel;
-+};
-+
- struct cvk_command_image_init final : public cvk_command_batchable {
- 
-     cvk_command_image_init(cvk_command_queue* queue, cvk_image* image)
-@@ -1171,6 +1334,10 @@ struct cvk_command_image_init final : public cvk_command_batchable {
-     build_batchable_inner(cvk_command_buffer& cmdbuf) override final;
-     ~cvk_command_image_init() { m_image->discard_init_data(); }
- 
-+    cvk_command* clone(cvk_command_queue* queue) override final {
-+        return new cvk_command_image_init(queue, m_image);
-+    }
-+
- private:
-     cvk_image_holder m_image;
  };
