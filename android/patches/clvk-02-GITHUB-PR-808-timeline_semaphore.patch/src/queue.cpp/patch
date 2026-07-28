@@ -1,5 +1,5 @@
 diff --git a/src/queue.cpp b/src/queue.cpp
-index 1340adb..15a1848 100644
+index 54b3ddc..3a6a572 100644
 --- a/src/queue.cpp
 +++ b/src/queue.cpp
 @@ -37,11 +37,15 @@ cvk_command_queue::cvk_command_queue(
@@ -45,7 +45,7 @@ index 1340adb..15a1848 100644
      m_groups.back()->commands.push_back(cmd);
  }
  
-@@ -196,6 +212,9 @@ cl_int cvk_command_queue::enqueue_command(cvk_command* cmd, _cl_event** event) {
+@@ -197,6 +213,9 @@ cl_int cvk_command_queue::enqueue_command(cvk_command* cmd, _cl_event** event) {
              return err;
          }
  
@@ -55,7 +55,7 @@ index 1340adb..15a1848 100644
          // End command batch when size limit reached
          if (m_command_batch->batch_size() >= m_max_cmd_batch_size ||
              (m_nb_batch_in_flight == 0 &&
-@@ -220,14 +239,14 @@ cl_int cvk_command_queue::enqueue_command(cvk_command* cmd, _cl_event** event) {
+@@ -221,14 +240,14 @@ cl_int cvk_command_queue::enqueue_command(cvk_command* cmd, _cl_event** event) {
          }
  
          enqueue_command(cmd);
@@ -73,7 +73,7 @@ index 1340adb..15a1848 100644
      if (event != nullptr) {
          // The event will be returned to the app, retain it for the user
          cmd->event()->retain();
-@@ -292,12 +311,20 @@ cl_int cvk_command_queue::end_current_command_batch(bool from_flush) {
+@@ -293,12 +312,20 @@ cl_int cvk_command_queue::end_current_command_batch(bool from_flush) {
          }
          enqueue_command(m_command_batch);
  
@@ -95,7 +95,7 @@ index 1340adb..15a1848 100644
          batch_enqueued();
      }
      return CL_SUCCESS;
-@@ -336,7 +363,11 @@ cl_int cvk_command_queue::wait_for_events(cl_uint num_events,
+@@ -337,7 +364,11 @@ cl_int cvk_command_queue::wait_for_events(cl_uint num_events,
      // Now wait for all the events
      for (cl_uint i = 0; i < num_events; i++) {
          cvk_event* event = icd_downcast(event_list[i]);
@@ -108,7 +108,7 @@ index 1340adb..15a1848 100644
              ret = CL_EXEC_STATUS_ERROR_FOR_EVENTS_IN_WAIT_LIST;
          }
      }
-@@ -347,11 +378,11 @@ cl_int cvk_command_queue::wait_for_events(cl_uint num_events,
+@@ -348,11 +379,11 @@ cl_int cvk_command_queue::wait_for_events(cl_uint num_events,
  void cvk_command_group::execute_cmds_in_executor() {
      CVK_ASSERT(commands.size() > 0);
      cvk_command_queue_holder queue = commands.front()->queue();
@@ -122,7 +122,7 @@ index 1340adb..15a1848 100644
      TRACE_FUNCTION();
      cl_int global_status = CL_SUCCESS;
      while (!commands.empty()) {
-@@ -359,7 +390,7 @@ cl_int cvk_command_group::execute_cmds() {
+@@ -360,7 +391,7 @@ cl_int cvk_command_group::execute_cmds() {
          cvk_debug_fn("executing command %p (%s), event %p", cmd,
                       cl_command_type_to_string(cmd->type()), cmd->event());
  
@@ -131,7 +131,7 @@ index 1340adb..15a1848 100644
          if (status != CL_COMPLETE && global_status == CL_SUCCESS)
              global_status = status;
          cvk_debug_fn("command returned %d", status);
-@@ -384,8 +415,8 @@ cl_int cvk_command_queue::execute_cmds_required_by_no_lock(
+@@ -385,8 +416,8 @@ cl_int cvk_command_queue::execute_cmds_required_by_no_lock(
      }
  
      lock.unlock();
@@ -142,7 +142,7 @@ index 1340adb..15a1848 100644
      lock.lock();
  
      return ret;
-@@ -544,12 +575,50 @@ cl_int cvk_command_queue::finish() {
+@@ -545,12 +576,50 @@ cl_int cvk_command_queue::finish() {
      if (m_finish_event != nullptr) {
          _cl_event* evt_list = (_cl_event*)&*m_finish_event;
          execute_cmds_required_by_no_lock(1, &evt_list, lock);
@@ -194,7 +194,7 @@ index 1340adb..15a1848 100644
  VkResult cvk_command_pool::allocate_command_buffer(VkCommandBuffer* cmdbuf) {
  
      std::lock_guard<std::mutex> lock(m_lock);
-@@ -591,6 +660,22 @@ bool cvk_command_buffer::begin() {
+@@ -592,6 +661,22 @@ bool cvk_command_buffer::begin() {
      return true;
  }
  
@@ -217,7 +217,7 @@ index 1340adb..15a1848 100644
  bool cvk_command_buffer::submit_and_wait() {
      auto& queue = m_queue->vulkan_queue();
  
-@@ -1266,12 +1351,38 @@ cl_int cvk_command_batchable::do_action() {
+@@ -1252,12 +1337,38 @@ cl_int cvk_command_batchable::do_action() {
      return do_post_action();
  }
  
@@ -227,7 +227,7 @@ index 1340adb..15a1848 100644
 +    uint64_t signal_value = event()->get_value();
 +    std::vector<VkSemaphore> wait_semaphores;
 +    std::vector<uint64_t> wait_values;
-+    for (auto& dep : dependencies()) {
++    for (auto& dep : m_event_deps) {
 +        wait_semaphores.push_back(dep->get_semaphore()->get_vk_semaphore());
 +        wait_values.push_back(dep->get_value());
 +    }

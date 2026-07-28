@@ -1,5 +1,5 @@
 diff --git a/src/config.def b/src/config.def
-index 828b332..b362f25 100644
+index a1f0a9c..6338b21 100644
 --- a/src/config.def
 +++ b/src/config.def
 @@ -216,6 +216,15 @@ OPTION(std::string, perfetto_trace_dest, "clvk.perfetto-trace")
@@ -79,10 +79,10 @@ index 29ee7c6..a70831d 100644
      // Selectively enable core features.
      if (supported_features.features.shaderInt16) {
 diff --git a/src/device.hpp b/src/device.hpp
-index 31f9cfe..41ffa64 100644
+index 1f586dc..d1c9b8f 100644
 --- a/src/device.hpp
 +++ b/src/device.hpp
-@@ -302,6 +302,10 @@ struct cvk_device : public _cl_device_id,
+@@ -303,6 +303,10 @@ struct cvk_device : public _cl_device_id,
          return m_clvk_properties->max_compute_units();
      }
  
@@ -93,7 +93,7 @@ index 31f9cfe..41ffa64 100644
      cl_uint max_samplers() const {
          // There are only 20 different possible samplers in OpenCL 1.2, cap the
          // number of supported samplers to that to help with negative testing of
-@@ -636,6 +640,15 @@ struct cvk_device : public _cl_device_id,
+@@ -637,6 +641,15 @@ struct cvk_device : public _cl_device_id,
  
      CHECK_RETURN bool has_timer_support() const { return m_has_timer_support; }
  
@@ -109,7 +109,7 @@ index 31f9cfe..41ffa64 100644
      CHECK_RETURN cl_int get_device_host_timer(cl_ulong* dev_ts,
                                                cl_ulong* host_ts) const;
      CHECK_RETURN cl_int update_device_host_timer();
-@@ -802,6 +815,7 @@ private:
+@@ -803,6 +816,7 @@ private:
      VkPhysicalDevicePCIBusInfoPropertiesEXT m_pci_bus_info_properties;
      VkPhysicalDeviceShaderIntegerDotProductProperties
          m_integer_dot_product_properties{};
@@ -117,7 +117,7 @@ index 31f9cfe..41ffa64 100644
      // Vulkan features
      VkPhysicalDeviceFeatures2 m_features{};
      VkPhysicalDeviceVariablePointerFeatures m_features_variable_pointer{};
-@@ -821,6 +835,7 @@ private:
+@@ -822,6 +836,7 @@ private:
      VkPhysicalDeviceFloatControlsProperties m_float_controls_properties{};
      VkPhysicalDeviceShaderIntegerDotProductFeatures
          m_features_shader_integer_dot_product{};
@@ -402,7 +402,7 @@ index 8abc3ea..45ebfdd 100644
      uint64_t get_profiling_info(cl_profiling_info pinfo) const override final {
          if (pinfo == CL_PROFILING_COMMAND_END) {
 diff --git a/src/queue.cpp b/src/queue.cpp
-index 1340adb..15a1848 100644
+index 54b3ddc..3a6a572 100644
 --- a/src/queue.cpp
 +++ b/src/queue.cpp
 @@ -37,11 +37,15 @@ cvk_command_queue::cvk_command_queue(
@@ -448,7 +448,7 @@ index 1340adb..15a1848 100644
      m_groups.back()->commands.push_back(cmd);
  }
  
-@@ -196,6 +212,9 @@ cl_int cvk_command_queue::enqueue_command(cvk_command* cmd, _cl_event** event) {
+@@ -197,6 +213,9 @@ cl_int cvk_command_queue::enqueue_command(cvk_command* cmd, _cl_event** event) {
              return err;
          }
  
@@ -458,7 +458,7 @@ index 1340adb..15a1848 100644
          // End command batch when size limit reached
          if (m_command_batch->batch_size() >= m_max_cmd_batch_size ||
              (m_nb_batch_in_flight == 0 &&
-@@ -220,14 +239,14 @@ cl_int cvk_command_queue::enqueue_command(cvk_command* cmd, _cl_event** event) {
+@@ -221,14 +240,14 @@ cl_int cvk_command_queue::enqueue_command(cvk_command* cmd, _cl_event** event) {
          }
  
          enqueue_command(cmd);
@@ -476,7 +476,7 @@ index 1340adb..15a1848 100644
      if (event != nullptr) {
          // The event will be returned to the app, retain it for the user
          cmd->event()->retain();
-@@ -292,12 +311,20 @@ cl_int cvk_command_queue::end_current_command_batch(bool from_flush) {
+@@ -293,12 +312,20 @@ cl_int cvk_command_queue::end_current_command_batch(bool from_flush) {
          }
          enqueue_command(m_command_batch);
  
@@ -498,7 +498,7 @@ index 1340adb..15a1848 100644
          batch_enqueued();
      }
      return CL_SUCCESS;
-@@ -336,7 +363,11 @@ cl_int cvk_command_queue::wait_for_events(cl_uint num_events,
+@@ -337,7 +364,11 @@ cl_int cvk_command_queue::wait_for_events(cl_uint num_events,
      // Now wait for all the events
      for (cl_uint i = 0; i < num_events; i++) {
          cvk_event* event = icd_downcast(event_list[i]);
@@ -511,7 +511,7 @@ index 1340adb..15a1848 100644
              ret = CL_EXEC_STATUS_ERROR_FOR_EVENTS_IN_WAIT_LIST;
          }
      }
-@@ -347,11 +378,11 @@ cl_int cvk_command_queue::wait_for_events(cl_uint num_events,
+@@ -348,11 +379,11 @@ cl_int cvk_command_queue::wait_for_events(cl_uint num_events,
  void cvk_command_group::execute_cmds_in_executor() {
      CVK_ASSERT(commands.size() > 0);
      cvk_command_queue_holder queue = commands.front()->queue();
@@ -525,7 +525,7 @@ index 1340adb..15a1848 100644
      TRACE_FUNCTION();
      cl_int global_status = CL_SUCCESS;
      while (!commands.empty()) {
-@@ -359,7 +390,7 @@ cl_int cvk_command_group::execute_cmds() {
+@@ -360,7 +391,7 @@ cl_int cvk_command_group::execute_cmds() {
          cvk_debug_fn("executing command %p (%s), event %p", cmd,
                       cl_command_type_to_string(cmd->type()), cmd->event());
  
@@ -534,7 +534,7 @@ index 1340adb..15a1848 100644
          if (status != CL_COMPLETE && global_status == CL_SUCCESS)
              global_status = status;
          cvk_debug_fn("command returned %d", status);
-@@ -384,8 +415,8 @@ cl_int cvk_command_queue::execute_cmds_required_by_no_lock(
+@@ -385,8 +416,8 @@ cl_int cvk_command_queue::execute_cmds_required_by_no_lock(
      }
  
      lock.unlock();
@@ -545,7 +545,7 @@ index 1340adb..15a1848 100644
      lock.lock();
  
      return ret;
-@@ -544,12 +575,50 @@ cl_int cvk_command_queue::finish() {
+@@ -545,12 +576,50 @@ cl_int cvk_command_queue::finish() {
      if (m_finish_event != nullptr) {
          _cl_event* evt_list = (_cl_event*)&*m_finish_event;
          execute_cmds_required_by_no_lock(1, &evt_list, lock);
@@ -597,7 +597,7 @@ index 1340adb..15a1848 100644
  VkResult cvk_command_pool::allocate_command_buffer(VkCommandBuffer* cmdbuf) {
  
      std::lock_guard<std::mutex> lock(m_lock);
-@@ -591,6 +660,22 @@ bool cvk_command_buffer::begin() {
+@@ -592,6 +661,22 @@ bool cvk_command_buffer::begin() {
      return true;
  }
  
@@ -620,7 +620,7 @@ index 1340adb..15a1848 100644
  bool cvk_command_buffer::submit_and_wait() {
      auto& queue = m_queue->vulkan_queue();
  
-@@ -1266,12 +1351,38 @@ cl_int cvk_command_batchable::do_action() {
+@@ -1252,12 +1337,38 @@ cl_int cvk_command_batchable::do_action() {
      return do_post_action();
  }
  
@@ -630,7 +630,7 @@ index 1340adb..15a1848 100644
 +    uint64_t signal_value = event()->get_value();
 +    std::vector<VkSemaphore> wait_semaphores;
 +    std::vector<uint64_t> wait_values;
-+    for (auto& dep : dependencies()) {
++    for (auto& dep : m_event_deps) {
 +        wait_semaphores.push_back(dep->get_semaphore()->get_vk_semaphore());
 +        wait_values.push_back(dep->get_value());
 +    }
@@ -664,7 +664,7 @@ index 1340adb..15a1848 100644
  
      m_queue->batch_completed();
 diff --git a/src/queue.hpp b/src/queue.hpp
-index 0d69f2d..9e3962d 100644
+index b7cfea2..ff4efbc 100644
 --- a/src/queue.hpp
 +++ b/src/queue.hpp
 @@ -34,7 +34,7 @@ using cvk_command_queue_holder = refcounted_holder<cvk_command_queue>;
@@ -736,7 +736,7 @@ index 0d69f2d..9e3962d 100644
      TRACE_CNT_VAR(batch_in_flight_counter);
      TRACE_CNT_VAR(group_in_flight_counter);
  
-@@ -381,6 +406,10 @@ struct cvk_command_buffer {
+@@ -386,6 +411,10 @@ struct cvk_command_buffer {
          return res == VK_SUCCESS;
      }
  
@@ -747,21 +747,7 @@ index 0d69f2d..9e3962d 100644
      CHECK_RETURN bool submit_and_wait();
  
      operator VkCommandBuffer() { return m_command_buffer; }
-@@ -399,7 +428,12 @@ struct cvk_command {
-         : m_type(type), m_queue(queue),
-           m_event(new cvk_event_command(m_queue->context(), this, queue)) {}
- 
--    virtual ~cvk_command() { m_event->release(); }
-+    virtual ~cvk_command() {
-+        for (auto& event : m_event_deps) {
-+            event->release();
-+        }
-+        m_event->release();
-+    }
- 
-     void set_dependencies(cl_uint num_event_deps,
-                           _cl_event* const* event_deps) {
-@@ -428,20 +462,33 @@ struct cvk_command {
+@@ -434,14 +463,28 @@ struct cvk_command {
      // never have data movement requirements of their own.
      virtual bool is_data_movement() const { return false; }
  
@@ -774,10 +760,7 @@ index 0d69f2d..9e3962d 100644
 +        return false;
 +    }
 +
-     void add_dependency(cvk_event* dep) {
-         dep->retain();
-         m_event_deps.push_back(dep);
-     }
+     void add_dependency(cvk_event* dep) { m_event_deps.push_back(dep); }
  
 -    CHECK_RETURN cl_int execute() {
 +    CHECK_RETURN cl_int execute(bool poll) {
@@ -794,11 +777,8 @@ index 0d69f2d..9e3962d 100644
 +            if (ev->wait(poll) != CL_COMPLETE) {
                  status = CL_EXEC_STATUS_ERROR_FOR_EVENTS_IN_WAIT_LIST;
              }
--            ev->release();
          }
- 
-         // Then execute the action if no dependencies failed
-@@ -455,6 +502,9 @@ struct cvk_command {
+@@ -457,6 +500,9 @@ struct cvk_command {
              status = do_action();
              TRACE_END();
          }
@@ -808,7 +788,7 @@ index 0d69f2d..9e3962d 100644
  
          // When executing batch with many commands, "set_event_status" can take
          // a while. Trace it to be able to understand it easily.
-@@ -464,7 +514,7 @@ struct cvk_command {
+@@ -466,7 +512,7 @@ struct cvk_command {
          return status;
      }
  
@@ -817,15 +797,28 @@ index 0d69f2d..9e3962d 100644
  
      cl_command_type type() const { return m_type; }
  
-@@ -700,6 +750,7 @@ struct cvk_command_batchable : public cvk_command {
+@@ -503,11 +549,10 @@ protected:
+     cl_command_type m_type;
+     cvk_command_queue_holder m_queue;
+     cvk_event_command* m_event;
++    std::vector<cvk_event_holder> m_event_deps;
  
-     bool can_be_batched() const override;
+ private:
+     CHECK_RETURN virtual cl_int do_action() = 0;
+-
+-    std::vector<cvk_event_holder> m_event_deps;
+ };
+ 
+ struct cvk_command_buffer_base : public cvk_command {
+@@ -715,6 +760,7 @@ struct cvk_command_batchable : public cvk_command {
+         return !has_unresolved_dependencies();
+     }
      bool is_built_before_enqueue() const override final { return false; }
 +    bool is_synchronous_submit() const override final { return true; }
  
      CHECK_RETURN cl_int get_timestamp_query_results(cl_ulong* start,
                                                      cl_ulong* end);
-@@ -850,7 +901,7 @@ private:
+@@ -865,7 +911,7 @@ private:
  
  struct cvk_command_batch : public cvk_command {
      cvk_command_batch(cvk_command_queue* queue)
@@ -834,7 +827,7 @@ index 0d69f2d..9e3962d 100644
  
      cl_int add_command(cvk_command_batchable* cmd) {
          if (!m_command_buffer) {
-@@ -881,6 +932,8 @@ struct cvk_command_batch : public cvk_command {
+@@ -896,6 +942,8 @@ struct cvk_command_batch : public cvk_command {
  
      cl_uint batch_size() { return m_commands.size(); }
  
@@ -843,7 +836,7 @@ index 0d69f2d..9e3962d 100644
      CHECK_RETURN cl_int
      set_profiling_info(cl_profiling_info pinfo) override final {
          cl_int status = cvk_command::set_profiling_info(pinfo);
-@@ -911,14 +964,25 @@ struct cvk_command_batch : public cvk_command {
+@@ -926,14 +974,25 @@ struct cvk_command_batch : public cvk_command {
  
      void set_event_status(cl_int status) override final {
          m_event->set_status(status);

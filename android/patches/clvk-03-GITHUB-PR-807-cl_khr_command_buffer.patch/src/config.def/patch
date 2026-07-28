@@ -1,5 +1,5 @@
 diff --git a/src/config.def b/src/config.def
-index b362f25..c3b4801 100644
+index 6338b21..cd67b09 100644
 --- a/src/config.def
 +++ b/src/config.def
 @@ -225,6 +225,10 @@ OPTION(bool, poll_executor, false)

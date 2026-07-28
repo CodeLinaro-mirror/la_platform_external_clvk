@@ -1,5 +1,5 @@
 diff --git a/src/config.def b/src/config.def
-index 828b332..b362f25 100644
+index a1f0a9c..6338b21 100644
 --- a/src/config.def
 +++ b/src/config.def
 @@ -216,6 +216,15 @@ OPTION(std::string, perfetto_trace_dest, "clvk.perfetto-trace")
