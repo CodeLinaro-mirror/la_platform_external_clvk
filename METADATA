@@ -9,13 +9,13 @@ third_party {
   last_upgrade_date {
     year: 2026
     month: 7
-    day: 23
+    day: 28
   }
   homepage: "https://github.com/kpet/clvk"
   identifier {
     type: "Git"
     value: "https://github.com/kpet/clvk"
-    version: "45ea290a4b5ad023029ffa2a06d2069a0ed2ab94"
+    version: "7c1b20b75127e0868cdf38b81663b185a87c6c0d"
     primary_source: true
   }
 }

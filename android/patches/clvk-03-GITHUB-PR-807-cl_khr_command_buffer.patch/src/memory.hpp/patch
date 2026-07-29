@@ -1,5 +1,5 @@
 diff --git a/src/memory.hpp b/src/memory.hpp
-index a0e6919..8c6e9c9 100644
+index e28d697..777f7aa 100644
 --- a/src/memory.hpp
 +++ b/src/memory.hpp
 @@ -640,6 +640,8 @@ struct cvk_image : public cvk_mem {
@@ -11,7 +11,7 @@ index a0e6919..8c6e9c9 100644
      bool is_backed_by_buffer_view() const {
          return type() == CL_MEM_OBJECT_IMAGE1D_BUFFER;
      }
-@@ -701,6 +703,7 @@ struct cvk_image : public cvk_mem {
+@@ -703,6 +705,7 @@ struct cvk_image : public cvk_mem {
      cvk_mem* buffer() const { return icd_downcast(m_desc.buffer); }
      cl_uint num_mip_levels() const { return m_desc.num_mip_levels; }
      cl_uint num_samples() const { return m_desc.num_samples; }
@@ -19,7 +19,7 @@ index a0e6919..8c6e9c9 100644
  
      bool has_same_format(const cvk_image* other) const {
          auto fmt = format();
-@@ -829,9 +832,9 @@ struct cvk_image : public cvk_mem {
+@@ -831,9 +834,9 @@ struct cvk_image : public cvk_mem {
                                size_t* size_ret) const;
  
  private:
